@@ -66,3 +66,13 @@ anonymous production HTTPS checks confirmed both metadata routes return `200`,
 the landing page is indexable with its canonical URL, sign-in retains `noindex`,
 and the editor still requires authentication. Google Search Console submission
 and actual indexing remain unverified; see [search indexing](../../../seo.md).
+
+2026-11-15 title feedback: the default document, Open Graph and Twitter title is
+now `Travel map with your photos | GlobeAlbum`. The user chose to omit pricing
+claims. The production build passed; anonymous HTTP inspection of that build
+confirmed the exact three titles, a `200` response and retained `index, follow`.
+No search-ranking or Google title-update result is claimed.
+
+Primary documentation verified 2026-11-15:
+[Next.js metadata titles](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#title)
+and [Google title-link guidance](https://developers.google.com/search/docs/appearance/title-link).

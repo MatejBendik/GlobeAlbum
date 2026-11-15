@@ -75,6 +75,11 @@ for `/robots.txt` and `/sitemap.xml` redirecting to sign-in. The landing page
 opts into indexing with its canonical URL and is listed in the sitemap. The
 existing exclusion of user profiles and all other pages remains in place.
 
+On 2026-11-15 the user requested a descriptive SEO title based on beta feedback.
+The default document, Open Graph and Twitter title is
+`Travel map with your photos | GlobeAlbum`. The user explicitly chose to change
+only the SEO title rather than add pricing or a free-beta claim.
+
 On 2026-11-10 the user requested link previews for the site and shared globes.
 The site card uses the landing example. A published profile card uses its saved
 style, places and up to three processed photo thumbnails. GlobeAlbum serves the

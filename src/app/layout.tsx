@@ -3,7 +3,7 @@ import "./globals.css";
 import { shareMetadata } from "@/lib/share-metadata";
 
 export const dynamic = "force-dynamic";
-const title = "GlobeAlbum — A world of little moments";
+const title = "Travel map with your photos | GlobeAlbum";
 const description =
   "Your travels, photos and favorite places. One personal globe, ready to share.";
 
