@@ -80,3 +80,17 @@ On 2026-11-08, the mobile style controls were stretched into one row of three
 equal [grid columns](https://www.w3.org/TR/css-grid-1/#track-sizing), with the
 existing side gutters. Playwright verified equal widths, a shared row and
 working selection at a 320 px viewport. Source verified 2026-11-08.
+
+2026-11-15 demo feedback: the anonymous demo header now offers a primary
+`Create your globe` action to `/sign-in` instead of `Back home`. It reuses the
+landing CTA's responsive styling so its text remains visible on mobile.
+Signed-in visitors get `My globe` to `/studio`; the brand still links home.
+
+The production build passed. A Chromium smoke inspection opened the Paris
+gallery, closed it with Escape and followed the creation action to sign-in at
+1440, 390 and 320 px widths. The action and its text were visible at each size,
+and the document/header width matched the viewport without horizontal overflow.
+Six existing desktop/mobile Playwright scenarios passed for account navigation,
+gallery close/camera preservation and landing indexing. The React checklist
+found no new state, effects, data requests or accessibility concerns in this
+link-only change. Physical-device verification remains separate.

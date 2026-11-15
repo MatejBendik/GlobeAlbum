@@ -178,6 +178,12 @@ sign-up. Do not invent free-plan allowances or customer endorsements. Leave
 implementation TODOs for approved offer details and permissioned customer proof;
 until then, omit the unqualified `free` promise from the creation action.
 
+User-requested demo feedback (2026-11-15): replace the demo header's `Back home`
+action with a primary `Create your globe` link to sign-in for anonymous visitors,
+including a visible text label on mobile. Signed-in visitors get `My globe`
+linking to Studio. Closing the Paris gallery leaves this action available;
+the brand link still leads home.
+
 User-confirmed refinement (2026-11-06): Profile settings open on the standalone,
 authenticated `/settings` page instead of a workspace dialog. Owners can edit
 their display name, read their immutable globe URL and private sign-in email,

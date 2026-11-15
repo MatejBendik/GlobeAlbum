@@ -10,7 +10,6 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Globe2,
   LockKeyhole,
@@ -81,11 +80,7 @@ export function Workspace({
   const active = globe.places.find((place) => place.id === selected);
   const avatarUrl =
     globe.avatarUrl ?? (owner ? viewer?.avatarUrl : null) ?? null;
-  const visitorAction = demo
-    ? "Back home"
-    : viewer
-      ? "My globe"
-      : "Create your globe";
+  const visitorAction = viewer ? "My globe" : "Create your globe";
   const choose = useCallback((id: string) => {
     setPlacesOpen(false);
     const next = new URL(window.location.href);
@@ -152,12 +147,18 @@ export function Workspace({
             <span className="header-caption">
               {demo ? "An example collection" : "A personal travel collection"}
             </span>
-            <Button asChild variant="secondary" className="compact-nav-action">
+            <Button
+              asChild
+              variant={demo && !viewer ? "default" : "secondary"}
+              className={
+                demo && !viewer ? "home-nav-create" : "compact-nav-action"
+              }
+            >
               <Link
-                href={demo ? "/" : viewer ? "/studio" : "/sign-in"}
+                href={viewer ? "/studio" : "/sign-in"}
                 aria-label={visitorAction}
               >
-                {demo ? <ArrowLeft /> : viewer ? <Globe2 /> : <Plus />}
+                {viewer ? <Globe2 /> : <Plus />}
                 <span>{visitorAction}</span>
               </Link>
             </Button>
