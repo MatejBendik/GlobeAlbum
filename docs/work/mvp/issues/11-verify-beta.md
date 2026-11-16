@@ -76,3 +76,11 @@ No search-ranking or Google title-update result is claimed.
 Primary documentation verified 2026-11-15:
 [Next.js metadata titles](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#title)
 and [Google title-link guidance](https://developers.google.com/search/docs/appearance/title-link).
+
+2026-11-16 metadata refinement: the default title now includes travel maps,
+photos and visited places. The description explains marking places on a personal
+3D globe and sharing memories; Open Graph/Twitter metadata and image alt text
+match that concrete positioning. The production build passed, and an anonymous
+HTTP read verified all rendered tags, canonical and `index, follow`. Search
+phrases are editorial choices, not measured search-volume results; see
+[metadata evidence and primary sources](../../../seo.md#metadata-copy-refinement--2026-11-16).

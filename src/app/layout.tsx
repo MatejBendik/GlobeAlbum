@@ -3,9 +3,9 @@ import "./globals.css";
 import { shareMetadata } from "@/lib/share-metadata";
 
 export const dynamic = "force-dynamic";
-const title = "Travel map with your photos | GlobeAlbum";
+const title = "Travel Map with Photos & Visited Places | GlobeAlbum";
 const description =
-  "Your travels, photos and favorite places. One personal globe, ready to share.";
+  "Create an interactive travel map with your photos. Mark places you've visited on a personal 3D globe and share your travel memories with a link.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "https://globealbum.com"),
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     description,
     path: "/",
     imageUrl: "/share-image.png",
-    imageAlt: "GlobeAlbum's example travel globe and photo postcards",
+    imageAlt: "An interactive travel map with photo postcards on a 3D globe",
   }),
   robots: { index: false, follow: false },
 };

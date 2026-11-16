@@ -22,6 +22,32 @@ Allowing page crawling lets Google see the existing `noindex` on public pages.
 Robots rules do not provide access control; private content still requires
 authentication and resource-level authorization.
 
+## Metadata copy refinement — 2026-11-16
+
+The user requested more concrete, search-oriented metadata. The current default
+title is `Travel Map with Photos & Visited Places | GlobeAlbum`. The description
+is `Create an interactive travel map with your photos. Mark places you've visited on a personal 3D globe and share your travel memories with a link.`
+The document, Open Graph and Twitter output share these values; image alt text
+also describes the photo map on a 3D globe. Existing canonical and indexability
+rules remain in place.
+
+Editorial assumptions: `travel map with photos`, `visited places` and
+`personal 3D globe` match the actual product. No keyword search volume,
+ranking improvement or Google snippet adoption has been measured. No pricing
+claim is added. Google ignores meta keywords, so no keywords tag is generated.
+
+Verified locally on 2026-11-16: the production build passed, and anonymous HTTP
+inspection of that build returned `200` with the expected document title,
+description, Open Graph/Twitter titles and descriptions, both image alt tags,
+`index, follow` and the existing canonical URL.
+
+Primary sources verified 2026-11-16, alongside the installed Next.js metadata
+guide:
+
+- [Google: descriptive and concise title links](https://developers.google.com/search/docs/appearance/title-link).
+- [Google: accurate meta descriptions and generated snippets](https://developers.google.com/search/docs/appearance/snippet).
+- [Google: supported meta tags and ignored meta keywords](https://developers.google.com/search/docs/crawling-indexing/special-tags).
+
 ## Verification
 
 Before the fix, anonymous HTTPS GETs to the production domain returned:

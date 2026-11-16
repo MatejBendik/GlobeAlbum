@@ -80,6 +80,13 @@ The default document, Open Graph and Twitter title is
 `Travel map with your photos | GlobeAlbum`. The user explicitly chose to change
 only the SEO title rather than add pricing or a free-beta claim.
 
+On 2026-11-16 the user requested a further SEO metadata refinement. The default
+title is now `Travel Map with Photos & Visited Places | GlobeAlbum`, with a
+description explaining photo maps, marking visited places on a personal 3D globe,
+and sharing travel memories. Document, Open Graph and Twitter metadata use the
+same copy. The phrases are editorial choices matching implemented features,
+not verified search-volume findings. Pricing claims remain excluded.
+
 On 2026-11-10 the user requested link previews for the site and shared globes.
 The site card uses the landing example. A published profile card uses its saved
 style, places and up to three processed photo thumbnails. GlobeAlbum serves the
