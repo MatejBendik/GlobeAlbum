@@ -163,6 +163,10 @@ an account dropdown with My globe, Profile settings, public profile when publish
 and Sign out. Anonymous navigation retains the example/registration actions.
 Viewer identity is resolved server-side and includes no email or credentials.
 
+User-requested refinement (2026-11-16): account-menu actions, including `Sign out`,
+show a pointer cursor over their text and do not behave as selectable text.
+Activation and keyboard menu navigation keep the existing behavior.
+
 The landing preview offers Dotted, Minimal and Classic beneath its place
 caption. Switching styles updates the preview immediately for any visitor.
 On mobile, three equal-width buttons fill the preview controls in a single row.

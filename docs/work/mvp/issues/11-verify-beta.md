@@ -84,3 +84,18 @@ match that concrete positioning. The production build passed, and an anonymous
 HTTP read verified all rendered tags, canonical and `index, follow`. Search
 phrases are editorial choices, not measured search-volume results; see
 [metadata evidence and primary sources](../../../seo.md#metadata-copy-refinement--2026-11-16).
+
+2026-11-16 sign-out cursor repair: a local authenticated Chromium inspection
+hovered the actual `Sign out` text and reproduced a `DIV` menu item with
+`cursor: auto` / `user-select: auto`. The existing pointer rule covered native
+buttons, whereas this action is a Radix menu item. Account-menu items now set
+`cursor: pointer` and `user-select: none` without changing their activation.
+The same production-build inspection then reported `pointer` / `none` and
+successfully signed out, removing the account menu. The disposable user lived
+only in the isolated local test database and was removed; the temporary browser
+driver was also removed after verification.
+
+The production build and all 10 selected desktop/mobile Playwright checks for
+SEO, protected routes and account navigation/sign-out passed. This CSS-only
+repair has no new persistent test. Primary source verified 2026-11-16:
+[CSS UI cursor and text selection](https://www.w3.org/TR/css-ui-4/#cursor).

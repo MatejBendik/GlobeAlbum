@@ -2419,6 +2419,8 @@ body,
   height: 28px;
 }
 .account-menu [role="menuitem"] {
+  cursor: pointer;
+  user-select: none;
   display: flex;
   align-items: center;
   gap: 10px;
