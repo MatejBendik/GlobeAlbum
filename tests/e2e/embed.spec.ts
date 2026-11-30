@@ -14,6 +14,35 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
+test("shows the live example embed on the landing page without signing in", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try the live embed" }).click();
+  const frame = page.frameLocator(
+    'iframe[title="The long way home — embedded travel globe"]',
+  );
+  await expect(frame.locator("canvas")).toBeVisible();
+  const marker = frame.locator('.photo-marker[data-facing="true"]').first();
+  await marker.locator(".marker-paper").click();
+  const gallery = frame.getByRole("dialog");
+  await expect(gallery).toBeVisible();
+  await expect(gallery.locator(".gallery-main-image")).toBeVisible();
+  await gallery.getByRole("button", { name: "Close dialog" }).click();
+  await expect(gallery).toHaveCount(0);
+  await marker.press("Enter");
+  await expect(gallery).toBeVisible();
+  await gallery.getByRole("button", { name: "Close dialog" }).press("Escape");
+  await expect(gallery).toHaveCount(0);
+  await expect(marker).toBeFocused();
+  await expect(
+    frame.getByRole("link", {
+      name: "GlobeAlbum — open full globe in a new tab",
+    }),
+  ).toHaveAttribute("href", "/demo");
+});
+
 async function owner(context: BrowserContext, published = false) {
   const id = randomUUID();
   const username = `embed-${id.slice(0, 8)}`;

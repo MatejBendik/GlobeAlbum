@@ -12,12 +12,13 @@ import {
 } from "@/lib/globe-style";
 import { PlaceGallery } from "./place-gallery";
 import { GlobeStage } from "./globe-stage";
-import { Button } from "./ui/button";
+
+const unchanged = () => {};
 
 export function HeroGlobe() {
   const [selected, setSelected] = useState("paris");
   const [preview, setPreview] = useState(false);
-  const [globeStyle, setGlobeStyle] = useState<GlobeStyle>("dotted");
+  const [globeStyle, setGlobeStyle] = useState<GlobeStyle>(demoGlobe.style);
   const [unavailable, setUnavailable] = useState(false);
   const markUnavailable = useCallback(() => setUnavailable(true), []);
   const select = useCallback((id: string) => {
@@ -27,42 +28,59 @@ export function HeroGlobe() {
   const place = demoGlobe.places.find((item) => item.id === selected)!;
 
   return (
-    <div className="hero-globe-composition">
-      <span className="hero-orbit-label">YOUR MEMORIES, IN ORBIT</span>
-      <GlobeStage
-        hero
-        places={demoGlobe.places}
-        globeStyle={globeStyle}
-        selectedId={selected}
-        pauseRotation={preview}
-        onSelect={select}
-        onUnavailable={markUnavailable}
-      />
-      <div className="hero-preview-controls">
-        {/* TODO: Add a customer globe or testimonial only with verified content and permission. */}
-        <p className="hero-example-title">
-          {demoGlobe.displayName} · Example globe
-        </p>
+    <figure className="hero-globe-composition">
+      <div className="hero-map">
+        <header className="hero-map-heading">
+          <h2 className="hero-example-title">{demoGlobe.displayName}</h2>
+          <span>Interactive example</span>
+        </header>
+        <GlobeStage
+          hero
+          places={demoGlobe.places}
+          globeStyle={globeStyle}
+          selectedId={selected}
+          pauseRotation={preview}
+          onSelect={select}
+          onUnavailable={markUnavailable}
+        />
+      </div>
+      <figcaption className="hero-preview-controls">
         <Link href={`/demo?place=${selected}`} className="hero-place-note">
-          <MapPin size={16} />
+          <MapPin size={17} aria-hidden="true" />
           <span>
-            {place.name}, {countryName(place.country)}
-            <small>Explore the full example · No sign-up needed</small>
+            <strong>
+              {place.name}, {countryName(place.country)}
+            </strong>
+            <small>Explore the album · No sign-up needed</small>
           </span>
-          <ArrowUpRight size={16} />
+          <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
-        {!unavailable && (
+        {unavailable ? (
+          <div
+            className="hero-fallback-places"
+            role="group"
+            aria-label="Example places"
+          >
+            {demoGlobe.places.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => select(item.id)}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        ) : (
           <div
             className="hero-style-options"
             role="group"
             aria-label="Preview globe style"
           >
             {GLOBE_STYLES.map((style) => (
-              <Button
+              <button
                 key={style}
                 type="button"
-                size="sm"
-                variant="secondary"
                 className="hero-style-button"
                 aria-pressed={globeStyle === style}
                 onClick={() => setGlobeStyle(style)}
@@ -73,11 +91,11 @@ export function HeroGlobe() {
                   aria-hidden="true"
                 />
                 {GLOBE_STYLE_OPTIONS[style].name}
-              </Button>
+              </button>
             ))}
           </div>
         )}
-      </div>
+      </figcaption>
       {preview && (
         <PlaceGallery
           key={selected}
@@ -86,9 +104,9 @@ export function HeroGlobe() {
           demo
           remaining={0}
           onClose={() => setPreview(false)}
-          onChanged={() => {}}
+          onChanged={unchanged}
         />
       )}
-    </div>
+    </figure>
   );
 }

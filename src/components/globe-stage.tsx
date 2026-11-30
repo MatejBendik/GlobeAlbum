@@ -123,6 +123,32 @@ export function GlobeStage({
           <div className="globe-loading-sphere" />
         </div>
       )}
+      {!embedded && (!hero || supported) && (
+        <div className="globe-controls">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="stage-button"
+            aria-label={rotating ? "Pause rotation" : "Start rotation"}
+            onClick={() => setRotationOverride(!rotating)}
+          >
+            {rotating ? <Pause /> : <Play />}
+          </Button>
+          <span />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="stage-button"
+            aria-label="Reset globe view"
+            onClick={() => {
+              setRotationOverride(false);
+              setReset((value) => value + 1);
+            }}
+          >
+            <LocateFixed />
+          </Button>
+        </div>
+      )}
       {!hero && !embedded && (
         <>
           <div className="stage-topline">
@@ -131,30 +157,6 @@ export function GlobeStage({
               THE WORLD, THROUGH YOUR EYES
             </span>
             <span>3D VIEW</span>
-          </div>
-          <div className="globe-controls">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="stage-button"
-              aria-label={rotating ? "Pause rotation" : "Start rotation"}
-              onClick={() => setRotationOverride(!rotating)}
-            >
-              {rotating ? <Pause /> : <Play />}
-            </Button>
-            <span />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="stage-button"
-              aria-label="Reset globe view"
-              onClick={() => {
-                setRotationOverride(false);
-                setReset((value) => value + 1);
-              }}
-            >
-              <LocateFixed />
-            </Button>
           </div>
           <div className="stage-caption">
             Drag to explore <span>·</span> Scroll to zoom <span>·</span> Select

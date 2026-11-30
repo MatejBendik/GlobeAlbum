@@ -865,7 +865,7 @@ test("renders the landing page and example without horizontal overflow", async (
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: "One personal globe for your travels, ready to share.",
+      name: "A map of the places you remember.",
     }),
   ).toBeVisible();
   const preview = page.locator(".hero-globe-composition");
@@ -1147,6 +1147,10 @@ test("opens the landing photo directly and keeps places in a floating panel", as
     page.getByRole("dialog").locator(".gallery-main-image"),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  await marker.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(marker).toBeFocused();
   await page.goto("/demo");
   await expect(page.locator(".place-sidebar")).toHaveCount(0);
   await expect(
@@ -1237,7 +1241,7 @@ test("shows account navigation when signed in and signs out from the dropdown", 
   );
   await expect(heroActions.getByRole("link")).toHaveCount(1);
   await expect(page.locator(".hero-example-title")).toHaveText(
-    "The long way home · Example globe",
+    "The long way home",
   );
   await expect(page.locator(".hero-place-note")).toContainText(
     "No sign-up needed",
