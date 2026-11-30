@@ -85,7 +85,7 @@ title is now `Travel Map with Photos & Visited Places | GlobeAlbum`, with a
 description explaining photo maps, marking visited places on a personal 3D globe,
 and sharing travel memories. Document, Open Graph and Twitter metadata use the
 same copy. The phrases are editorial choices matching implemented features,
-not verified search-volume findings. Pricing claims remain excluded.
+not verified search-volume findings. The SEO metadata excludes pricing claims.
 
 On 2026-11-10 the user requested link previews for the site and shared globes.
 The site card uses the landing example. A published profile card uses its saved
@@ -195,6 +195,10 @@ photographs, and publication work. The interactive example, its style switcher,
 and shared navigation remain available. A real iframe shows the example globe
 inside a sample travel journal. This replaces the earlier landing headline and
 composition. See the [embed specification](../globe-embed/spec.md).
+
+On 2026-11-30 the user confirmed that GlobeAlbum is free to use and requested
+that the landing page say so before registration. The hero introduction states
+this directly. The existing quotas still apply.
 
 User-requested demo feedback (2026-11-15): replace the demo header's `Back home`
 action with a primary `Create your globe` link to sign-in for anonymous visitors,

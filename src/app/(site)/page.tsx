@@ -62,12 +62,12 @@ export default async function HomePage() {
             </h1>
             <p>
               Pin the places you’ve been, add the photos you took there, and
-              bring your travels together on a globe you can explore and share.
+              bring your travels together on a globe you can explore and share.{" "}
+              <strong className="block">GlobeAlbum is free to use.</strong>
             </p>
           </div>
           <HeroGlobe />
           <div className="hero-actions">
-            {/* TODO: Add offer details only once they are approved. */}
             <Button asChild size="lg" className="landing-primary">
               <Link href={globeHref}>
                 {globeLabel} <ArrowUpRight />

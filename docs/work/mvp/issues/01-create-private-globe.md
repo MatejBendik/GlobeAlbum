@@ -136,3 +136,8 @@ at 390 and 1440px. Manual checks exercised keyboard rotation controls and the
 no-WebGL gallery path. Six focused Playwright cases were rerun after restoring
 focus to the opening postcard when the gallery closes. Mobile verification used
 Chromium emulation.
+
+2026-11-30 follow-up: the user confirmed that GlobeAlbum is free to use and
+asked to make this clear before registration. The landing introduction now
+states this in bold. Local Chromium checks confirmed the message appears
+before scrolling at 320, 390, and 1440px, and the creation link leads to sign-in.
