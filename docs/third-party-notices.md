@@ -53,3 +53,13 @@ https://ui.shadcn.com/docs/components/base/date-picker,
 https://ui.shadcn.com/docs/components/radix/calendar,
 https://daypicker.dev/v9/docs/styling,
 https://daypicker.dev/v9/docs/navigation.
+
+Added 2026-11-30. The landing display face is a self-hosted Latin WOFF2 of
+Bricolage Grotesque. Its SIL Open Font License 1.1 is included beside the font.
+The landing photo reuses the Cinque Terre photograph from the example album.
+Primary sources verified 2026-11-30.
+
+- [Bricolage Grotesque upstream repository](https://github.com/ateliertriay/bricolage)
+- [Google Fonts distribution and license](https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque)
+- [Next.js local font documentation](https://nextjs.org/docs/app/getting-started/fonts#local-fonts)
+- [Unsplash license](https://unsplash.com/license)

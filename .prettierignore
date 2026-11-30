@@ -1,6 +1,8 @@
 node_modules
 .next
 .local
+.impeccable/hook.cache.json
+.impeccable/questions/
 .wrangler
 src/generated
 worker/worker-configuration.d.ts

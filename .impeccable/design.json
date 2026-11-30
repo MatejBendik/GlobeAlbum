@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T21:29:39.365Z",
+  "title": "GlobeAlbum Public Home Design",
+  "extensions": {
+    "colorMeta": {
+      "citron": {
+        "role": "primary",
+        "displayName": "Citron",
+        "tonalRamp": [
+          "oklch(15% 0.039 114.7)",
+          "oklch(26% 0.068 114.7)",
+          "oklch(38% 0.100 114.7)",
+          "oklch(49% 0.105 114.7)",
+          "oklch(61% 0.105 114.7)",
+          "oklch(72% 0.105 114.7)",
+          "oklch(84% 0.060 114.7)",
+          "oklch(95% 0.019 114.7)"
+        ]
+      },
+      "citron-ink": {
+        "role": "neutral",
+        "displayName": "Citron Ink",
+        "tonalRamp": [
+          "oklch(15% 0.011 148.7)",
+          "oklch(26% 0.018 148.7)",
+          "oklch(38% 0.027 148.7)",
+          "oklch(49% 0.028 148.7)",
+          "oklch(61% 0.028 148.7)",
+          "oklch(72% 0.028 148.7)",
+          "oklch(84% 0.016 148.7)",
+          "oklch(95% 0.005 148.7)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Off-White Paper",
+        "tonalRamp": [
+          "oklch(15% 0.003 106.5)",
+          "oklch(26% 0.005 106.5)",
+          "oklch(38% 0.008 106.5)",
+          "oklch(49% 0.008 106.5)",
+          "oklch(61% 0.008 106.5)",
+          "oklch(72% 0.008 106.5)",
+          "oklch(84% 0.005 106.5)",
+          "oklch(95% 0.001 106.5)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep Green Ink",
+        "tonalRamp": [
+          "oklch(15% 0.010 166.9)",
+          "oklch(26% 0.017 166.9)",
+          "oklch(38% 0.025 166.9)",
+          "oklch(49% 0.026 166.9)",
+          "oklch(61% 0.026 166.9)",
+          "oklch(72% 0.026 166.9)",
+          "oklch(84% 0.015 166.9)",
+          "oklch(95% 0.005 166.9)"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Green Ink",
+        "tonalRamp": [
+          "oklch(15% 0.009 162.2)",
+          "oklch(26% 0.016 162.2)",
+          "oklch(38% 0.024 162.2)",
+          "oklch(49% 0.025 162.2)",
+          "oklch(61% 0.025 162.2)",
+          "oklch(72% 0.025 162.2)",
+          "oklch(84% 0.014 162.2)",
+          "oklch(95% 0.005 162.2)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Paper Rule",
+        "tonalRamp": [
+          "oklch(15% 0.007 131.9)",
+          "oklch(26% 0.012 131.9)",
+          "oklch(38% 0.017 131.9)",
+          "oklch(49% 0.018 131.9)",
+          "oklch(61% 0.018 131.9)",
+          "oklch(72% 0.018 131.9)",
+          "oklch(84% 0.010 131.9)",
+          "oklch(95% 0.003 131.9)"
+        ]
+      },
+      "chart": {
+        "role": "neutral",
+        "displayName": "Pale Chart",
+        "tonalRamp": [
+          "oklch(15% 0.006 136.1)",
+          "oklch(26% 0.010 136.1)",
+          "oklch(38% 0.014 136.1)",
+          "oklch(49% 0.015 136.1)",
+          "oklch(61% 0.015 136.1)",
+          "oklch(72% 0.015 136.1)",
+          "oklch(84% 0.009 136.1)",
+          "oklch(95% 0.003 136.1)"
+        ]
+      },
+      "chart-grid": {
+        "role": "neutral",
+        "displayName": "Translucent Chart Grid",
+        "tonalRamp": [
+          "oklch(15% 0.015 166.1)",
+          "oklch(26% 0.027 166.1)",
+          "oklch(38% 0.039 166.1)",
+          "oklch(49% 0.041 166.1)",
+          "oklch(61% 0.041 166.1)",
+          "oklch(72% 0.041 166.1)",
+          "oklch(84% 0.023 166.1)",
+          "oklch(95% 0.007 166.1)"
+        ]
+      },
+      "embed-green": {
+        "role": "neutral",
+        "displayName": "Deep Green Embed",
+        "tonalRamp": [
+          "oklch(15% 0.015 171.9)",
+          "oklch(26% 0.025 171.9)",
+          "oklch(38% 0.037 171.9)",
+          "oklch(49% 0.039 171.9)",
+          "oklch(61% 0.039 171.9)",
+          "oklch(72% 0.039 171.9)",
+          "oklch(84% 0.022 171.9)",
+          "oklch(95% 0.007 171.9)"
+        ]
+      },
+      "embed-ink": {
+        "role": "neutral",
+        "displayName": "Ivory Embed Ink",
+        "tonalRamp": [
+          "oklch(15% 0.006 114.4)",
+          "oklch(26% 0.010 114.4)",
+          "oklch(38% 0.015 114.4)",
+          "oklch(49% 0.016 114.4)",
+          "oklch(61% 0.016 114.4)",
+          "oklch(72% 0.016 114.4)",
+          "oklch(84% 0.009 114.4)",
+          "oklch(95% 0.003 114.4)"
+        ]
+      },
+      "embed-muted": {
+        "role": "neutral",
+        "displayName": "Muted Embed Ink",
+        "tonalRamp": [
+          "oklch(15% 0.008 154.1)",
+          "oklch(26% 0.014 154.1)",
+          "oklch(38% 0.021 154.1)",
+          "oklch(49% 0.022 154.1)",
+          "oklch(61% 0.022 154.1)",
+          "oklch(72% 0.022 154.1)",
+          "oklch(84% 0.013 154.1)",
+          "oklch(95% 0.004 154.1)"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Green Focus",
+        "tonalRamp": [
+          "oklch(15% 0.029 155.7)",
+          "oklch(26% 0.051 155.7)",
+          "oklch(38% 0.074 155.7)",
+          "oklch(49% 0.078 155.7)",
+          "oklch(61% 0.078 155.7)",
+          "oklch(72% 0.078 155.7)",
+          "oklch(84% 0.045 155.7)",
+          "oklch(95% 0.014 155.7)"
+        ]
+      },
+      "paper-dark": {
+        "role": "neutral",
+        "displayName": "Dark Paper",
+        "tonalRamp": [
+          "oklch(15% 0.005 170.2)",
+          "oklch(26% 0.009 170.2)",
+          "oklch(38% 0.012 170.2)",
+          "oklch(49% 0.013 170.2)",
+          "oklch(61% 0.013 170.2)",
+          "oklch(72% 0.013 170.2)",
+          "oklch(84% 0.007 170.2)",
+          "oklch(95% 0.002 170.2)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Light Ink",
+        "tonalRamp": [
+          "oklch(15% 0.006 130.4)",
+          "oklch(26% 0.010 130.4)",
+          "oklch(38% 0.015 130.4)",
+          "oklch(49% 0.016 130.4)",
+          "oklch(61% 0.016 130.4)",
+          "oklch(72% 0.016 130.4)",
+          "oklch(84% 0.009 130.4)",
+          "oklch(95% 0.003 130.4)"
+        ]
+      },
+      "muted-ink-dark": {
+        "role": "neutral",
+        "displayName": "Light Muted Ink",
+        "tonalRamp": [
+          "oklch(15% 0.007 157.8)",
+          "oklch(26% 0.013 157.8)",
+          "oklch(38% 0.019 157.8)",
+          "oklch(49% 0.020 157.8)",
+          "oklch(61% 0.020 157.8)",
+          "oklch(72% 0.020 157.8)",
+          "oklch(84% 0.011 157.8)",
+          "oklch(95% 0.004 157.8)"
+        ]
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Dark Paper Rule",
+        "tonalRamp": [
+          "oklch(15% 0.010 159.1)",
+          "oklch(26% 0.018 159.1)",
+          "oklch(38% 0.026 159.1)",
+          "oklch(49% 0.027 159.1)",
+          "oklch(61% 0.027 159.1)",
+          "oklch(72% 0.027 159.1)",
+          "oklch(84% 0.016 159.1)",
+          "oklch(95% 0.005 159.1)"
+        ]
+      },
+      "chart-dark": {
+        "role": "neutral",
+        "displayName": "Dark Chart",
+        "tonalRamp": [
+          "oklch(15% 0.010 167.3)",
+          "oklch(26% 0.017 167.3)",
+          "oklch(38% 0.024 167.3)",
+          "oklch(49% 0.026 167.3)",
+          "oklch(61% 0.026 167.3)",
+          "oklch(72% 0.026 167.3)",
+          "oklch(84% 0.015 167.3)",
+          "oklch(95% 0.005 167.3)"
+        ]
+      },
+      "chart-grid-dark": {
+        "role": "neutral",
+        "displayName": "Dark Translucent Chart Grid",
+        "tonalRamp": [
+          "oklch(15% 0.017 160.0)",
+          "oklch(26% 0.029 160.0)",
+          "oklch(38% 0.042 160.0)",
+          "oklch(49% 0.044 160.0)",
+          "oklch(61% 0.044 160.0)",
+          "oklch(72% 0.044 160.0)",
+          "oklch(84% 0.025 160.0)",
+          "oklch(95% 0.008 160.0)"
+        ]
+      },
+      "embed-green-dark": {
+        "role": "neutral",
+        "displayName": "Dark Green Embed",
+        "tonalRamp": [
+          "oklch(15% 0.009 168.1)",
+          "oklch(26% 0.015 168.1)",
+          "oklch(38% 0.022 168.1)",
+          "oklch(49% 0.023 168.1)",
+          "oklch(61% 0.023 168.1)",
+          "oklch(72% 0.023 168.1)",
+          "oklch(84% 0.013 168.1)",
+          "oklch(95% 0.004 168.1)"
+        ]
+      },
+      "focus-dark": {
+        "role": "neutral",
+        "displayName": "Pale Green Focus",
+        "tonalRamp": [
+          "oklch(15% 0.037 126.2)",
+          "oklch(26% 0.064 126.2)",
+          "oklch(38% 0.094 126.2)",
+          "oklch(49% 0.099 126.2)",
+          "oklch(61% 0.099 126.2)",
+          "oklch(72% 0.099 126.2)",
+          "oklch(84% 0.057 126.2)",
+          "oklch(95% 0.018 126.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Lead headline",
+        "purpose": "The three-line hero headline."
+      },
+      "headline": {
+        "displayName": "Section heading",
+        "purpose": "Story and embedding headlines."
+      },
+      "title": {
+        "displayName": "Journal title",
+        "purpose": "The example album title above the iframe."
+      },
+      "body": {
+        "displayName": "Lead body",
+        "purpose": "Hero and embed explanation."
+      },
+      "style-label": {
+        "displayName": "Style label",
+        "purpose": "Dotted, Minimal and Classic controls."
+      }
+    },
+    "motion": [
+      {
+        "name": "create-arrow",
+        "value": "translate 160ms ease-out",
+        "purpose": "Moves the hero action arrow two pixels up and right on hover. The transition is removed for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "chart-height",
+        "value": "1040px"
+      },
+      {
+        "name": "stacked-layout",
+        "value": "760px"
+      },
+      {
+        "name": "compact-header",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Hero creation action",
+      "kind": "button",
+      "refersTo": "create-globe",
+      "description": "Citron link that opens the creation flow.",
+      "html": "<a class=\"ds-create\" href=\"/sign-in\">Create your globe <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></a>",
+      "css": ".ds-create { display: inline-flex; align-items: center; justify-content: center; gap: 15px; min-height: 50px; padding-inline: 19px; border: 1px solid transparent; border-radius: 8px; background: var(--landing-accent, #e3ee9c); color: var(--landing-accent-ink, #253327); font-family: var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); font-size: .875rem; font-weight: 500; line-height: 1.25rem; text-decoration: none; white-space: nowrap; } .ds-create svg { flex-shrink: 0; transition: translate 160ms ease-out; } .ds-create:hover svg { translate: 2px -2px; } .ds-create:active { translate: 0 1px; } .ds-create:focus-visible { outline: 2px solid var(--landing-focus, #427857); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .ds-create svg { transition: none; } }"
+    },
+    {
+      "name": "Landing navigation links",
+      "kind": "nav",
+      "description": "The signed-out example, embed and creation links in the shared header.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main navigation\"><a class=\"ds-nav-link\" href=\"/demo\">Explore an example</a><a class=\"ds-nav-link\" href=\"/#embed-example\">Embedding</a><a class=\"ds-nav-create\" href=\"/sign-in\">Create your globe <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 10px; } .ds-nav-link, .ds-nav-create { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: 12px; color: var(--landing-muted, #52635a); font-family: var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); font-size: .875rem; font-weight: 500; line-height: 1.25rem; text-decoration: none; white-space: nowrap; } .ds-nav-link:hover { background: var(--surface-soft, #f0f1eb); } .ds-nav-create { border: 1px solid var(--landing-line, #d7ded2); color: var(--landing-ink, #1b2c25); } .ds-nav-create:hover { background: var(--landing-map, #e7eee4); } .ds-nav-link:active, .ds-nav-create:active { translate: 0 1px; } .ds-nav-link:focus-visible { outline: 2px solid var(--landing-focus, #427857); outline-offset: 3px; } .ds-nav-create:focus-visible { outline: 2px solid var(--landing-focus, #427857); outline-offset: 3px; } @media (max-width: 760px) { .ds-nav { gap: 6px; } .ds-nav-link { display: none; } .ds-nav-create { height: 36px; padding-inline: 10px; font-size: 13px; } } @media (max-width: 380px) { .ds-nav { gap: 4px; } .ds-nav-create { padding-inline: 8px; font-size: 12px; } .ds-nav-create svg { display: none; } }"
+    },
+    {
+      "name": "Globe style selector",
+      "kind": "chip",
+      "refersTo": "globe-style",
+      "description": "Three style choices with circular swatches and a citron pressed state.",
+      "html": "<div class=\"ds-style-options\" role=\"group\" aria-label=\"Preview globe style\"><button class=\"ds-style\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-style-swatch\" data-style=\"dotted\" aria-hidden=\"true\"></span>Dotted</button><button class=\"ds-style\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-style-swatch\" data-style=\"atlas\" aria-hidden=\"true\"></span>Minimal</button><button class=\"ds-style\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-style-swatch\" data-style=\"orbit\" aria-hidden=\"true\"></span>Classic</button></div>",
+      "css": ".ds-style-options { display: flex; flex-wrap: wrap; gap: 5px; } .ds-style { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding-inline: 9px; border: 1px solid var(--landing-line, #d7ded2); border-radius: 8px; background: var(--landing-paper, #f9f9f3); color: var(--landing-ink, #1b2c25); font-family: var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); font-size: 12px; font-weight: 580; } .ds-style:hover { background: var(--landing-map, #e7eee4); } .ds-style[aria-pressed=\"true\"] { border-color: transparent; background: var(--landing-accent, #e3ee9c); color: var(--landing-accent-ink, #253327); } .ds-style:focus-visible { outline: 2px solid var(--landing-focus, #427857); outline-offset: 3px; } .ds-style-swatch { box-sizing: border-box; flex: 0 0 17px; height: 17px; border: 1px solid var(--line, #e0e3da); border-radius: 50%; box-shadow: inset 0 -5px 7px #0002; background: radial-gradient(var(--muted, #7c857c) .65px, transparent .85px) 0 0 / 4px 4px var(--canvas, #f5f5ef); } .ds-style-swatch[data-style=\"atlas\"] { background: radial-gradient(ellipse at 29% 20%, transparent 30%, #8c8c8c 31% 34%, transparent 36%), radial-gradient(ellipse at 76% 78%, transparent 29%, #8c8c8c 30% 33%, transparent 35%), var(--surface, #fff); } .ds-style-swatch[data-style=\"orbit\"] { background: radial-gradient(ellipse at 33% 25%, #a5c3a0 27%, transparent 30%), radial-gradient(ellipse at 65% 67%, #a5c3a0 28%, transparent 31%), #d4e9e9; } :host-context([data-theme=\"dark\"]) .ds-style-swatch[data-style=\"orbit\"] { background: radial-gradient(ellipse at 33% 25%, #63856b 27%, transparent 30%), radial-gradient(ellipse at 65% 67%, #63856b 28%, transparent 31%), #182c32; } @media (max-width: 760px) { .ds-style-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .ds-style { padding-inline: 3px; } }"
+    },
+    {
+      "name": "Chart frame",
+      "kind": "custom",
+      "refersTo": "chart-frame",
+      "description": "The title strip and coordinate field behind the live hero globe.",
+      "html": "<div class=\"ds-chart\"><header class=\"ds-chart-heading\"><h2 class=\"ds-chart-title\">The long way home</h2><span class=\"ds-chart-label\">Interactive example</span></header><div class=\"ds-chart-stage\" aria-hidden=\"true\"></div></div>",
+      "css": ".ds-chart { overflow: hidden; border: 1px solid var(--landing-line, #d7ded2); border-radius: 14px; background-color: var(--landing-map, #e7eee4); background-image: linear-gradient(var(--landing-grid, #48665916) 1px, transparent 1px), linear-gradient(90deg, var(--landing-grid, #48665916) 1px, transparent 1px); background-position: center center; background-size: 40px 40px; font-family: var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); color: var(--landing-ink, #1b2c25); } .ds-chart-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 15px 19px; border-bottom: 1px solid var(--landing-line, #d7ded2); background: var(--landing-map, #e7eee4); } .ds-chart-title { margin: 0; font-size: clamp(14px, 1.3vw, 18px); font-weight: 650; line-height: 1.25; } .ds-chart-label { color: var(--landing-muted, #52635a); font-size: 12px; text-align: end; } .ds-chart-stage { height: clamp(500px, 39vw, 540px); } @media (max-width: 1040px) { .ds-chart-stage { height: clamp(350px, 49vw, 500px); } } @media (max-width: 760px) { .ds-chart-heading { padding: 11px 12px; } .ds-chart-stage { height: clamp(258px, 73vw, 420px); } }"
+    },
+    {
+      "name": "Photo caption",
+      "kind": "custom",
+      "description": "A linked place caption beneath the Cinque Terre photograph.",
+      "html": "<a class=\"ds-photo-caption\" href=\"/demo?place=cinque-terre\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg><span><strong>Cinque Terre, Italy</strong> From the example album</span><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></a>",
+      "css": ".ds-photo-caption { box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 46px; padding-block: 8px; border-bottom: 1px solid var(--landing-line, #d7ded2); color: var(--landing-muted, #52635a); font-family: var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); font-size: 13px; text-decoration: none; } .ds-photo-caption strong { margin-inline-end: 8px; color: var(--landing-ink, #1b2c25); font-weight: 650; } .ds-photo-caption svg { flex-shrink: 0; } .ds-photo-caption svg:last-child { margin-inline-start: auto; } .ds-photo-caption:hover strong { text-decoration: underline; text-underline-offset: 3px; } .ds-photo-caption:focus-visible { outline: 2px solid var(--landing-focus, #427857); outline-offset: 3px; }"
+    },
+    {
+      "name": "Travel journal caption",
+      "kind": "card",
+      "refersTo": "embed-frame",
+      "description": "The paper figure and title treatment around the live iframe.",
+      "html": "<figure class=\"ds-journal\"><figcaption class=\"ds-journal-caption\"><span class=\"ds-journal-label\">Travel journal</span><strong class=\"ds-journal-title\">The long way home</strong></figcaption></figure>",
+      "css": ".ds-journal { margin: 0; overflow: hidden; padding: 15px; border-radius: 14px; color: var(--landing-ink, #1b2c25); background: var(--landing-paper, #f9f9f3); font-family: var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); } .ds-journal-caption { display: grid; gap: 1px; padding: 2px 3px 13px; } .ds-journal-label { color: var(--landing-muted, #52635a); font-size: 12px; } .ds-journal-title { font-family: var(--landing-display, 'Bricolage Grotesque'), var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); font-size: clamp(20px, 2.2vw, 30px); font-weight: 660; line-height: 1.2; letter-spacing: -0.02em; } @media (max-width: 760px) { .ds-journal { padding: 10px; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Light travel magazine",
+    "overview": "The public home page treats the interactive travel globe as the lead image of a magazine spread. Compact headlines, a chart grid and a coastal photograph carry the story from exploring a postcard to seeing the same album in a travel journal.\n\nThese tokens describe the public home page at `/`. The page uses the shared site header, footer, theme toggle and account controls. Studio, settings and the demo use the shared workspace styling.",
+    "keyCharacteristics": [
+      "Off-white paper, deep green ink and a pale chart field.",
+      "Citron for the main action and the selected globe style.",
+      "One large interactive globe in the hero, followed by a Cinque Terre photograph and a live iframe example."
+    ],
+    "rules": [],
+    "dos": [],
+    "donts": []
+  }
+}

@@ -81,3 +81,12 @@ large modal. The share link is above Shape/Theme, replacing the old tabs. Link
 copying and HTML copying have independent feedback and select their respective
 read-only field if the browser clipboard is unavailable. Publishing/hiding and
 private-globe gating remain in the same modal. Closing it releases the iframe.
+
+## User-confirmed refinement — 2026-11-30: landing example
+
+The landing page shows the real embed viewer inside an example travel journal.
+The demonstration uses the built-in album at the reserved `/embed/demo` path.
+Its light theme is configured independently of the page theme, and its GlobeAlbum
+link opens the full example. The landing frame uses a rectangle on desktop and
+a square on mobile. Gallery selection uses the example's existing photographs.
+The owner Share modal retains the established configuration and preview.

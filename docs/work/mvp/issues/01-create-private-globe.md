@@ -121,3 +121,18 @@ shows `Private until you publish. Sign in to create your globe.` immediately
 below the primary button. This surfaces the existing private-by-default behavior
 without making a privacy claim about a returning owner's already-published globe.
 Validation: Prettier and TypeScript checks passed; no publication behavior changed.
+
+2026-11-30 landing redesign: the user selected a light travel magazine direction.
+The new landing includes editorial copy and a photograph from the example
+album. It keeps Dotted, Minimal, and Classic, live postcard galleries, theme and
+account controls, and the existing creation and example destinations. Visitors
+can now start or pause rotation and reset the example camera. A list of six
+places opens the same galleries when WebGL is unavailable.
+
+Local verification on Node 24.21.0 passed 56 Vitest tests, 20 focused desktop and
+mobile Playwright cases, and the production build. Chromium rendering was
+checked at widths of 320, 390, 768, 1440, and 2560px, with light and dark captures
+at 390 and 1440px. Manual checks exercised keyboard rotation controls and the
+no-WebGL gallery path. Six focused Playwright cases were rerun after restoring
+focus to the opening postcard when the gallery closes. Mobile verification used
+Chromium emulation.

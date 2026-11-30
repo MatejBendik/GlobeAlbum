@@ -189,6 +189,13 @@ sign-up. Do not invent free-plan allowances or customer endorsements. Leave
 implementation TODOs for approved offer details and permissioned customer proof;
 until then, omit the unqualified `free` promise from the creation action.
 
+On 2026-11-30 the user requested a complete landing redesign and selected a
+light travel magazine direction. The new copy explains how visited places,
+photographs, and publication work. The interactive example, its style switcher,
+and shared navigation remain available. A real iframe shows the example globe
+inside a sample travel journal. This replaces the earlier landing headline and
+composition. See the [embed specification](../globe-embed/spec.md).
+
 User-requested demo feedback (2026-11-15): replace the demo header's `Back home`
 action with a primary `Create your globe` link to sign-in for anonymous visitors,
 including a visible text label on mobile. Signed-in visitors get `My globe`
