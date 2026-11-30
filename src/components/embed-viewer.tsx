@@ -9,7 +9,13 @@ import { PlaceGallery } from "./place-gallery";
 
 const unchanged = () => {};
 
-export function EmbedViewer({ globe }: { globe: GlobeDto }) {
+export function EmbedViewer({
+  globe,
+  demo = false,
+}: {
+  globe: GlobeDto;
+  demo?: boolean;
+}) {
   const [selectedId, setSelectedId] = useState<string>();
   const [unavailable, setUnavailable] = useState(false);
   const showFallback = useCallback(() => setUnavailable(true), []);
@@ -32,7 +38,7 @@ export function EmbedViewer({ globe }: { globe: GlobeDto }) {
       />
       <a
         className="embed-attribution"
-        href={`/u/${encodeURIComponent(globe.username)}`}
+        href={demo ? "/demo" : `/u/${encodeURIComponent(globe.username)}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="GlobeAlbum — open full globe in a new tab"
@@ -67,9 +73,13 @@ export function EmbedViewer({ globe }: { globe: GlobeDto }) {
           key={active.id}
           place={active}
           owner={false}
-          demo={false}
+          demo={demo}
           remaining={0}
-          galleryUrl={`/api/embed/${encodeURIComponent(globe.username)}/places/${encodeURIComponent(active.id)}/gallery`}
+          galleryUrl={
+            demo
+              ? undefined
+              : `/api/embed/${encodeURIComponent(globe.username)}/places/${encodeURIComponent(active.id)}/gallery`
+          }
           onClose={() => setSelectedId(undefined)}
           onChanged={unchanged}
         />

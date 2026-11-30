@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { readGlobe } from "@/lib/domain";
 import { EmbedViewer } from "@/components/embed-viewer";
 import { ThemeProvider } from "@/components/theme-provider";
+import { demoGlobe } from "@/lib/demo";
+import { DEMO_EMBED_USERNAME } from "@/lib/embed";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -21,11 +23,12 @@ export default async function EmbedPage({
 }) {
   const { username } = await params;
   const theme = (await searchParams).theme === "dark" ? "dark" : "light";
-  const globe = await readGlobe({ username });
+  const demo = username === DEMO_EMBED_USERNAME;
+  const globe = demo ? demoGlobe : await readGlobe({ username });
   if (!globe) notFound();
   return (
     <ThemeProvider forcedTheme={theme}>
-      <EmbedViewer globe={globe} />
+      <EmbedViewer globe={globe} demo={demo} />
     </ThemeProvider>
   );
 }

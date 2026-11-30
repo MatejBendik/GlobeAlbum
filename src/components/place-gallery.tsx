@@ -67,6 +67,7 @@ export function PlaceGallery({
     [uploadVisit, setUploadVisit] = useState("");
   const touch = useRef<number | null>(null),
     renewed = useRef(new Set<string>());
+  const galleryTrigger = useRef<HTMLElement | null>(null);
   const refresh = useCallback(() => {
     setRevision((value) => value + 1);
     onChanged();
@@ -120,6 +121,19 @@ export function PlaceGallery({
       >
         <DialogContent
           className="gallery-dialog"
+          onOpenAutoFocus={() => {
+            const active = document.activeElement;
+            galleryTrigger.current =
+              active instanceof HTMLElement && active !== document.body
+                ? active
+                : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            if (galleryTrigger.current?.isConnected) {
+              event.preventDefault();
+              galleryTrigger.current.focus({ preventScroll: true });
+            }
+          }}
           onKeyDown={(event) => {
             if (
               event.target instanceof HTMLInputElement ||

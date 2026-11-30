@@ -1,6 +1,9 @@
 export type EmbedTheme = "light" | "dark";
 export type EmbedShape = "rectangle" | "square";
 
+// Demo is reserved by profile validation and never belongs to an account.
+export const DEMO_EMBED_USERNAME = "demo";
+
 export function embedPath(username: string, theme: EmbedTheme) {
   return `/embed/${encodeURIComponent(username)}?theme=${theme}`;
 }
