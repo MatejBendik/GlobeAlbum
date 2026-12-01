@@ -175,14 +175,6 @@ select:focus-visible {
 .settings-heading {
   margin-bottom: 32px;
 }
-.settings-eyebrow {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-}
 .settings-heading h1 {
   font-size: clamp(28px, 4vw, 38px);
   font-weight: 500;
@@ -372,11 +364,6 @@ select:focus-visible {
   background: var(--surface);
   border-color: #dfebe3;
 }
-.header-caption {
-  font-size: 12px;
-  color: var(--muted);
-  margin-right: 18px;
-}
 .workspace-body {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
@@ -412,9 +399,6 @@ select:focus-visible {
   width: 100%;
   font-size: 11px;
   color: var(--text);
-}
-.place-search kbd {
-  display: none;
 }
 .place-list {
   flex: 1;
@@ -474,11 +458,6 @@ select:focus-visible {
 .place-row-copy small span {
   margin: 0 3px;
 }
-.place-row-number {
-  color: var(--muted);
-  font-size: 9px;
-  font-variant-numeric: tabular-nums;
-}
 .place-row > svg {
   color: var(--muted);
 }
@@ -498,11 +477,6 @@ select:focus-visible {
   background: var(--surface-soft);
   border-radius: 4px;
   overflow: hidden;
-}
-.photo-quota-bar span {
-  display: block;
-  background: var(--muted);
-  height: 100%;
 }
 .empty-places {
   margin: auto 25px;
@@ -1042,16 +1016,6 @@ select:focus-visible {
   gap: 10px;
   margin-top: 25px;
 }
-.share-address {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 3px 5px 3px 14px;
-  font-size: 13px;
-  margin: 10px 0;
-}
 .danger-zone {
   border-top: 1px solid var(--line);
   padding-top: 22px;
@@ -1334,12 +1298,6 @@ select:focus-visible {
   border-radius: 5px;
   overflow: hidden;
 }
-.upload-progress span {
-  display: block;
-  background: var(--muted);
-  height: 100%;
-  transition: width 0.15s;
-}
 .upload-is-busy > .dialog-close {
   display: none;
 }
@@ -1603,8 +1561,7 @@ select:focus-visible {
     gap: 6px;
   }
   .site-nav .visibility-label,
-  .site-nav .home-nav-link,
-  .header-caption {
+  .site-nav .home-nav-link {
     display: none;
   }
   .site-nav > .inline-flex {
@@ -2361,221 +2318,4 @@ body,
   background:
     radial-gradient(ellipse at 33% 25%, #63856b 27%, transparent 30%),
     radial-gradient(ellipse at 65% 67%, #63856b 28%, transparent 31%), #182c32;
-}
-
-/* One shared modal keeps the link and interactive embed preview together. */
-.share-dialog {
-  max-height: calc(100svh - 32px);
-  overflow-y: auto;
-}
-.share-dialog-embed {
-  width: min(1120px, calc(100vw - 32px));
-}
-.share-link-section {
-  margin: 22px 0 24px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-}
-.share-link-section > label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 500;
-}
-.share-link-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.share-link-row .share-address {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-.share-address > input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 12px;
-  padding: 6px 0;
-  text-overflow: ellipsis;
-}
-.share-link-section .privacy-note {
-  padding: 10px 0 0;
-}
-.embed-builder {
-  display: grid;
-  grid-template-columns: 235px minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
-}
-.embed-settings fieldset {
-  padding: 0;
-  border: 0;
-  margin: 0 0 24px;
-}
-.embed-settings legend,
-.embed-code-label {
-  display: block;
-  font-size: 12px;
-  font-weight: 500;
-  margin-bottom: 10px;
-}
-.embed-options {
-  display: flex;
-  gap: 6px;
-}
-.embed-options button {
-  flex: 1;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 8px;
-  color: var(--text-soft);
-  font-size: 12px;
-}
-.embed-options button[aria-pressed="true"] {
-  background: var(--surface-soft);
-  border-color: var(--text-soft);
-  color: var(--text);
-}
-.embed-settings-note {
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--muted);
-  margin: 0 0 20px;
-}
-.embed-settings > button {
-  width: 100%;
-}
-.embed-code-label {
-  margin-top: 22px;
-}
-.embed-code {
-  width: 100%;
-  resize: vertical;
-  min-height: 100px;
-  max-height: 220px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  color: var(--text-soft);
-  padding: 12px;
-  font-family: monospace;
-  font-size: 10px;
-  line-height: 1.6;
-}
-.embed-publication-gate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 40px 20px;
-  text-align: center;
-}
-.embed-publication-gate > p[role="alert"] {
-  font-size: 20px;
-}
-.embed-publication-gate > p:not([role]) {
-  color: var(--muted);
-  font-size: 13px;
-  max-width: 340px;
-  line-height: 1.7;
-}
-.embed-preview {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--surface-soft);
-}
-.embed-preview-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 16px;
-  font-size: 11px;
-  color: var(--muted);
-  border-bottom: 1px solid var(--line);
-}
-.embed-preview-toolbar > div {
-  display: flex;
-  gap: 4px;
-}
-.embed-preview-toolbar [aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--text);
-}
-.embed-preview-site {
-  width: 100%;
-  margin: 0 auto;
-  padding: 16px;
-}
-.embed-preview-site[data-device="mobile"] {
-  max-width: 360px;
-  padding: 12px;
-}
-.embed-preview iframe {
-  display: block;
-  width: 100%;
-  border: 0;
-  border-radius: 16px;
-}
-@media (max-width: 760px) {
-  .embed-builder {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-  }
-  .embed-settings {
-    display: contents;
-  }
-  .embed-settings fieldset {
-    grid-row: 1;
-    margin-bottom: 0;
-  }
-  .embed-preview {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .embed-settings-note {
-    grid-row: 3;
-  }
-  .embed-settings > button {
-    grid-row: 4;
-  }
-  .embed-code-label {
-    grid-row: 5;
-  }
-  .embed-code {
-    grid-row: 6;
-  }
-  .share-dialog-embed > .dialog-icon {
-    display: none;
-  }
-  .embed-settings-note,
-  .embed-code,
-  .embed-code-label,
-  .embed-settings > button {
-    grid-column: 1 / -1;
-  }
-  .embed-settings-note {
-    margin-bottom: 0;
-  }
-  .embed-code-label {
-    margin: 0 0 -8px;
-  }
-  .embed-code {
-    min-height: 80px;
-    height: 100px;
-  }
-  .share-dialog-embed {
-    padding: 24px 18px;
-  }
-  .share-link-row {
-    flex-wrap: wrap;
-  }
-  .share-link-row .share-address {
-    flex-basis: 100%;
-  }
 }

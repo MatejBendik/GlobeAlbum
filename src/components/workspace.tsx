@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowUpRight,
+  ChevronRight,
   Globe2,
   LockKeyhole,
   MapPin,
@@ -35,6 +35,8 @@ import { GlobeStage } from "./globe-stage";
 import { GlobeStylePicker } from "./globe-style-picker";
 import { PlaceGallery } from "./place-gallery";
 import { AddPlaceDialog } from "./add-place-dialog";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
+import { Item, ItemContent, ItemMedia } from "./ui/item";
 
 export function Workspace({
   globe,
@@ -70,6 +72,7 @@ export function Workspace({
     });
   }
   const listButton = useRef<HTMLButtonElement>(null);
+  const shareButton = useRef<HTMLButtonElement>(null);
   const [focusRequest, setFocusRequest] = useState<{ placeId: string }>();
   const openPlaces = useCallback(() => setPlacesOpen(true), []);
   function closePlaces() {
@@ -104,10 +107,11 @@ export function Workspace({
     document.addEventListener("keydown", keydown);
     return () => document.removeEventListener("keydown", keydown);
   }, [placesOpen, active, adding, sharing]);
+  const search = query.trim().toLowerCase();
   const filtered = globe.places.filter((place) =>
     `${place.name} ${countryName(place.country)}`
       .toLowerCase()
-      .includes(query.toLowerCase()),
+      .includes(search),
   );
   return (
     <main className="workspace">
@@ -125,6 +129,7 @@ export function Workspace({
               <span>{globe.published ? "Published" : "Only you"}</span>
             </span>
             <Button
+              ref={shareButton}
               aria-label="Share globe"
               variant="secondary"
               className="compact-nav-action"
@@ -143,26 +148,19 @@ export function Workspace({
             </Button>
           </>
         ) : (
-          <>
-            <span className="header-caption">
-              {demo ? "An example collection" : "A personal travel collection"}
-            </span>
-            <Button
-              asChild
-              variant={demo && !viewer ? "default" : "secondary"}
-              className={
-                demo && !viewer ? "home-nav-create" : "compact-nav-action"
-              }
+          <Button
+            asChild
+            variant={viewer ? "secondary" : "default"}
+            className={viewer ? "compact-nav-action" : "home-nav-create"}
+          >
+            <Link
+              href={viewer ? "/studio" : "/sign-in"}
+              aria-label={visitorAction}
             >
-              <Link
-                href={viewer ? "/studio" : "/sign-in"}
-                aria-label={visitorAction}
-              >
-                {viewer ? <Globe2 /> : <Plus />}
-                <span>{visitorAction}</span>
-              </Link>
-            </Button>
-          </>
+              {viewer ? <Globe2 /> : <Plus />}
+              <span>{visitorAction}</span>
+            </Link>
+          </Button>
         )}
       </PageHeader>
       <div className="workspace-body">
@@ -178,13 +176,6 @@ export function Workspace({
             onUnavailable={openPlaces}
           />
           <div className="collection-summary">
-            <span className="eyebrow">
-              {owner
-                ? "YOUR GLOBE"
-                : demo
-                  ? "EXAMPLE COLLECTION"
-                  : "TRAVEL COLLECTION"}
-            </span>
             <div className="collection-heading">
               {avatarUrl && (
                 <ProfileAvatar url={avatarUrl} className="globe-avatar">
@@ -216,15 +207,14 @@ export function Workspace({
               aria-controls="places-panel"
               onClick={() => setPlacesOpen((value) => !value)}
             >
-              <List />
+              <List aria-hidden="true" />
               {owner ? "My places" : "Places"}
               <span className="places-count">{globe.places.length}</span>
             </Button>
           </div>
           {globe.places.length === 0 && owner && (
             <div className="empty-globe-note">
-              <span>THE FIRST PIN IS YOURS</span>
-              <p>Where did your journey begin?</p>
+              <p>Start with a place you’ve visited.</p>
               <Button onClick={() => setAdding(true)}>
                 <Plus />
                 Add your first place
@@ -239,7 +229,15 @@ export function Workspace({
             aria-label="Place list"
           >
             <div className="places-panel-top">
-              <h2>{owner ? "My places" : "Places"}</h2>
+              <div>
+                <h2>{owner ? "My places" : "Places"}</h2>
+                <p className="places-panel-count">
+                  {globe.places.length}{" "}
+                  {globe.places.length === 1 ? "place" : "places"} in{" "}
+                  {globe.countryCount}{" "}
+                  {globe.countryCount === 1 ? "country" : "countries"}
+                </p>
+              </div>
               <Button
                 variant="ghost"
                 size="icon"
@@ -252,62 +250,64 @@ export function Workspace({
             <p className="stats-explanation">
               Including separately listed territories.
             </p>
-            <div className="place-search">
-              <Search size={15} />
-              <input
+            <InputGroup className="place-search">
+              <InputGroupAddon aria-hidden="true">
+                <Search size={16} />
+              </InputGroupAddon>
+              <InputGroupInput
                 aria-label="Search places"
-                placeholder="Search your places"
+                placeholder="Search a city or country"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
-              <kbd>⌘ K</kbd>
-            </div>
+            </InputGroup>
             <nav className="place-list" aria-label="Visited places">
-              {filtered.map((place, index) => (
-                <button
+              {filtered.map((place) => (
+                <Item
+                  asChild
                   key={place.id}
                   className={`place-row ${selected === place.id ? "is-selected" : ""}`}
-                  onClick={() => {
-                    setFocusRequest({ placeId: place.id });
-                    choose(place.id);
-                  }}
                 >
-                  <span className="place-thumbnail">
-                    {place.coverUrl ? (
-                      <img src={place.coverUrl} alt="" loading="lazy" />
-                    ) : (
-                      <MapPin size={20} strokeWidth={1.2} />
-                    )}
-                  </span>
-                  <span className="place-row-copy">
-                    <strong>{place.name}</strong>
-                    <small>
-                      {countryName(place.country)} <span>·</span>{" "}
-                      {place.photoCount} photo
-                      {place.photoCount !== 1 ? "s" : ""}
-                    </small>
-                  </span>
-                  <span className="place-row-number">
-                    {(index + 1).toString().padStart(2, "0")}
-                  </span>
-                  <ArrowUpRight size={15} />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      listButton.current?.focus({ preventScroll: true });
+                      setFocusRequest({ placeId: place.id });
+                      choose(place.id);
+                    }}
+                  >
+                    <ItemMedia className="place-thumbnail" aria-hidden="true">
+                      {place.coverUrl ? (
+                        <img src={place.coverUrl} alt="" loading="lazy" />
+                      ) : (
+                        <MapPin size={20} strokeWidth={1.2} />
+                      )}
+                    </ItemMedia>
+                    <ItemContent className="place-row-copy">
+                      <strong>{place.name}</strong>
+                      <small>
+                        {countryName(place.country)} <span>·</span>{" "}
+                        {place.photoCount} photo
+                        {place.photoCount !== 1 ? "s" : ""}
+                      </small>
+                    </ItemContent>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </Item>
               ))}
             </nav>
             {!filtered.length && (
               <div className="empty-places">
                 <MapPin size={28} strokeWidth={1} />
-                <h3>
-                  {query ? "No places found" : "Your story starts somewhere."}
-                </h3>
+                <h3>{search ? "No places found" : "No places yet"}</h3>
                 <p>
-                  {query
+                  {search
                     ? "Try another city or country."
                     : owner
                       ? "Add a city you have visited. Photos can come later."
                       : "This collection is waiting for its first place."}
                 </p>
-                {owner && !query && (
+                {owner && !search && (
                   <Button variant="secondary" onClick={() => setAdding(true)}>
                     <Plus />
                     Add your first place
@@ -322,13 +322,12 @@ export function Workspace({
                 {owner ? ` / ${LIMITS.photos}` : ""}
               </span>
               {owner && (
-                <span className="photo-quota-bar">
-                  <span
-                    style={{
-                      width: `${Math.min(100, ((globe.photoSlotsUsed ?? globe.photoCount) / LIMITS.photos) * 100)}%`,
-                    }}
-                  />
-                </span>
+                <progress
+                  className="album-progress photo-quota-bar"
+                  aria-label="Photo slots used"
+                  max={LIMITS.photos}
+                  value={globe.photoSlotsUsed ?? globe.photoCount}
+                />
               )}
             </div>
           </aside>
@@ -340,6 +339,7 @@ export function Workspace({
           place={active}
           owner={owner}
           demo={demo}
+          albumStyle
           remaining={Math.max(
             0,
             LIMITS.photos - (globe.photoSlotsUsed ?? globe.photoCount),
@@ -358,7 +358,11 @@ export function Workspace({
         onChanged={changed}
       />
       {sharing && (
-        <ShareGlobeDialog globe={globe} onClose={() => setSharing(false)} />
+        <ShareGlobeDialog
+          globe={globe}
+          onClose={() => setSharing(false)}
+          returnFocusTo={shareButton}
+        />
       )}
     </main>
   );

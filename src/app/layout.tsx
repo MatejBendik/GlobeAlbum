@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { shareMetadata } from "@/lib/share-metadata";
 
 export const dynamic = "force-dynamic";
+const displayFont = localFont({
+  src: "./fonts/bricolage-grotesque-latin.woff2",
+  weight: "400 800",
+  variable: "--album-display",
+  display: "swap",
+});
+
 const title = "Travel Map with Photos & Visited Places | GlobeAlbum";
 const description =
   "Create an interactive travel map with your photos. Mark places you've visited on a personal 3D globe and share your travel memories with a link.";
@@ -31,7 +39,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>{children}</body>
+      <body className={displayFont.variable}>{children}</body>
     </html>
   );
 }

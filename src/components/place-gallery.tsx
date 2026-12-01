@@ -46,6 +46,7 @@ export function PlaceGallery({
   onClose,
   onChanged,
   galleryUrl,
+  albumStyle = false,
 }: {
   place: PlaceDto;
   owner: boolean;
@@ -54,6 +55,7 @@ export function PlaceGallery({
   onClose: () => void;
   onChanged: () => void;
   galleryUrl?: string;
+  albumStyle?: boolean;
 }) {
   const [gallery, setGallery] = useState<GalleryDto | null>(null),
     [index, setIndex] = useState(0),
@@ -68,6 +70,8 @@ export function PlaceGallery({
   const touch = useRef<number | null>(null),
     renewed = useRef(new Set<string>());
   const galleryTrigger = useRef<HTMLElement | null>(null);
+  const galleryTitle = useRef<HTMLHeadingElement>(null);
+  const uploadTrigger = useRef<HTMLButtonElement | null>(null);
   const refresh = useCallback(() => {
     setRevision((value) => value + 1);
     onChanged();
@@ -111,6 +115,11 @@ export function PlaceGallery({
     setImageError(false);
     refresh();
   }
+  function openUpload(visitId: string, trigger: HTMLButtonElement) {
+    uploadTrigger.current = trigger;
+    setUploadVisit(visitId);
+    setUploadOpen(true);
+  }
   return (
     <>
       <Dialog
@@ -120,7 +129,11 @@ export function PlaceGallery({
         }}
       >
         <DialogContent
-          className="gallery-dialog"
+          className={
+            albumStyle
+              ? "gallery-dialog album-dialog album-gallery"
+              : "gallery-dialog"
+          }
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             galleryTrigger.current =
@@ -241,12 +254,21 @@ export function PlaceGallery({
             )}
           </div>
           <aside className="gallery-details">
-            <span className="eyebrow">
-              <MapPin size={13} />
-              {countryName(place.country)}
-            </span>
-            <DialogTitle className="gallery-title">{place.name}</DialogTitle>
+            {!albumStyle && (
+              <span className="eyebrow">
+                <MapPin size={13} />
+                {countryName(place.country)}
+              </span>
+            )}
+            <DialogTitle
+              className="gallery-title"
+              ref={galleryTitle}
+              tabIndex={-1}
+            >
+              {place.name}
+            </DialogTitle>
             <DialogDescription className="muted text-sm">
+              {albumStyle && `${countryName(place.country)} · `}
               {place.visitCount} visit{place.visitCount !== 1 ? "s" : ""} ·{" "}
               {photos.length} photo{photos.length !== 1 ? "s" : ""}
             </DialogDescription>
@@ -387,10 +409,9 @@ export function PlaceGallery({
                       variant="ghost"
                       size="icon"
                       aria-label={`Add photos to visit ${i + 1}`}
-                      onClick={() => {
-                        setUploadVisit(visit.id);
-                        setUploadOpen(true);
-                      }}
+                      onClick={(event) =>
+                        openUpload(visit.id, event.currentTarget)
+                      }
                     >
                       <ImagePlus />
                     </Button>
@@ -434,22 +455,26 @@ export function PlaceGallery({
                 </div>
               </div>
             )}
-            <div className="gallery-footer">
-              {owner ? (
-                <Button
-                  onClick={() => {
-                    setUploadVisit(gallery?.visits?.[0]?.id ?? "");
-                    setUploadOpen(true);
-                  }}
-                  disabled={!gallery?.visits?.length || remaining <= 0}
-                >
-                  <ImagePlus />
-                  Add photos
-                </Button>
-              ) : (
-                <span>Every place has a story.</span>
-              )}
-            </div>
+            {(owner || !albumStyle) && (
+              <div className="gallery-footer">
+                {owner ? (
+                  <Button
+                    onClick={(event) =>
+                      openUpload(
+                        gallery?.visits?.[0]?.id ?? "",
+                        event.currentTarget,
+                      )
+                    }
+                    disabled={!gallery?.visits?.length || remaining <= 0}
+                  >
+                    <ImagePlus />
+                    Add photos
+                  </Button>
+                ) : (
+                  <span>Every place has a story.</span>
+                )}
+              </div>
+            )}
           </aside>
         </DialogContent>
       </Dialog>
@@ -479,16 +504,27 @@ export function PlaceGallery({
         }}
       >
         <DialogContent
-          className={uploadBusy ? "upload-is-busy" : ""}
+          className={`album-dialog photo-upload-dialog${uploadBusy ? " upload-is-busy" : ""}`}
           onEscapeKeyDown={(event) => {
             if (uploadBusy) event.preventDefault();
           }}
+          onCloseAutoFocus={(event) => {
+            const trigger = uploadTrigger.current;
+            const target =
+              trigger?.isConnected && !trigger.disabled
+                ? trigger
+                : galleryTitle.current;
+            if (target) {
+              event.preventDefault();
+              target.focus({ preventScroll: true });
+            }
+          }}
         >
           <DialogTitle className="dialog-title">
-            Add to {place.name}
+            Add photos to {place.name}
           </DialogTitle>
           <DialogDescription className="dialog-description">
-            Choose the moments you want to keep.
+            Choose one or more photos from this visit.
           </DialogDescription>
           {gallery?.visits && gallery.visits.length > 1 && (
             <div className="field mb-5">

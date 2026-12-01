@@ -1,5 +1,4 @@
 import Link from "next/link";
-import localFont from "next/font/local";
 import type { Metadata } from "next";
 import { ArrowDown, ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,13 +14,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const displayFont = localFont({
-  src: "../fonts/bricolage-grotesque-latin.woff2",
-  weight: "400 800",
-  variable: "--landing-display",
-  display: "swap",
-});
-
 const createGlobeLabel = "Create your globe";
 const coastPhoto = demoGallery("cinque-terre").photos[0];
 
@@ -31,7 +23,7 @@ export default async function HomePage() {
   const globeLabel = viewer ? "Open your globe" : createGlobeLabel;
 
   return (
-    <main className={`home-page ${displayFont.variable}`}>
+    <main className="home-page">
       <PageHeader viewer={viewer}>
         {!viewer && (
           <Button asChild variant="ghost" className="home-nav-link">

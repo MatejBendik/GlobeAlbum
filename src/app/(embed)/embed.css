@@ -32,6 +32,7 @@ body:has(.embed-root) {
 }
 .embed-places {
   position: absolute;
+  z-index: 3;
   inset: 8px 8px 8px auto;
   width: min(300px, calc(100% - 16px));
   padding: 16px;
@@ -41,6 +42,14 @@ body:has(.embed-root) {
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 12px 40px #0002;
+}
+@media (max-width: 480px) {
+  .embed-attribution {
+    z-index: 2;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: var(--surface);
+  }
 }
 .embed-places h2 {
   font-size: 15px;

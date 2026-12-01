@@ -666,6 +666,20 @@ test("uploads a batch, cancels a transfer and retries a failed file", async ({
       where: { visit: { placeId: place.id }, status: "READY" },
     }),
   ).toBe(2);
+  const uploadDialog = page.getByRole("dialog", {
+    name: "Add photos to Paris",
+  });
+  await uploadDialog.getByRole("button", { name: "Close dialog" }).click();
+  await expect(
+    page.getByRole("button", { name: "Add photos", exact: true }),
+  ).toBeFocused();
+  const visitUpload = page.getByRole("button", {
+    name: "Add photos to visit 1",
+  });
+  await visitUpload.press("Enter");
+  await expect(uploadDialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(visitUpload).toBeFocused();
   expect(browserErrors).toEqual([]);
 });
 
@@ -950,10 +964,8 @@ test("renders the landing page and example without horizontal overflow", async (
     page.locator(".globe-marker.photo-marker").first(),
   ).toBeVisible();
   expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.screenshot({
     path: `.local/verification/globe-${testInfo.project.name}.png`,
     fullPage: true,
@@ -1168,6 +1180,13 @@ test("opens the landing photo directly and keeps places in a floating panel", as
   await page.keyboard.press("Escape");
   await expect(panel).not.toBeVisible();
   await expect(page.getByRole("button", { name: /Places/ })).toBeFocused();
+
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.getByRole("button", { name: /Places/ }).click();
+  const rows = panel.locator(".place-row");
+  await expect(rows.first()).toBeInViewport();
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport();
 });
 
 test("switches the whole globe between light and dark and remembers the preference", async ({

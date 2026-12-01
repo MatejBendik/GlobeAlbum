@@ -491,6 +491,7 @@ test("falls back to selectable HTML and releases preview on closing and reopenin
   ).toBe((await code.inputValue()).length);
   await page.getByRole("button", { name: "Close dialog", exact: true }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Share globe" })).toBeFocused();
   await page.getByRole("button", { name: "Share globe" }).click();
   await expect(page.locator("iframe")).toHaveCount(1);
 });
@@ -584,7 +585,7 @@ test("shows the share link above embed settings in one large dialog", async ({
   });
   await page.goto("/studio");
   await page.getByRole("button", { name: "Share globe" }).click();
-  const dialog = page.getByRole("dialog", { name: "Your world, shared." });
+  const dialog = page.getByRole("dialog", { name: "Share your globe" });
   await expect(dialog.getByRole("tablist")).toHaveCount(0);
   const link = dialog.getByRole("textbox", { name: "Share link", exact: true });
   await expect(link).toHaveValue(`${TEST_ORIGIN}/u/${user.username}`);
@@ -592,7 +593,11 @@ test("shows the share link above embed settings in one large dialog", async ({
   await expect(
     dialog.getByRole("button", { name: "Copy globe link" }),
   ).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Copy HTML" })).toBeVisible();
+  const copyHtml = dialog.getByRole("button", { name: "Copy HTML" });
+  await expect(copyHtml).toBeInViewport();
+  await dialog.getByRole("button", { name: "Dark", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(copyHtml).toBeFocused();
   const shape = dialog.getByRole("group", { name: "Shape", exact: true });
   await expect(shape).toBeVisible();
   expect((await link.boundingBox())!.y).toBeLessThan(

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,6 +15,7 @@ import { LIMITS } from "@/lib/limits";
 import { photoUploadSchemaFor, PHOTO_ACCEPT } from "@/lib/validation";
 import { deletePhotoAction } from "@/app/actions";
 import { Button } from "./ui/button";
+import { Item, ItemContent } from "./ui/item";
 
 type Item = {
   id: string;
@@ -87,6 +88,7 @@ export function UploadForm({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const schema = useMemo(() => photoUploadSchemaFor(remaining), [remaining]);
+  const fileHint = useId();
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { files: [] },
@@ -248,12 +250,25 @@ export function UploadForm({
           control={form.control}
           name="files"
           render={({ field }) => (
-            <label className="upload-dropzone">
-              <ImagePlus size={26} strokeWidth={1.4} />
-              <strong>Choose photos</strong>
-              <span>JPEG, PNG, WebP or HEIC · up to 20 MB each</span>
+            <label
+              className="upload-dropzone"
+              data-disabled={busy || remaining <= 0}
+            >
+              <span className="upload-dropzone-icon">
+                <ImagePlus size={22} aria-hidden="true" />
+              </span>
+              <span className="upload-dropzone-copy">
+                <strong>Choose photos</strong>
+                <span id={fileHint}>
+                  JPEG, PNG, WebP or HEIC · up to 20 MB each
+                </span>
+              </span>
+              <span className="upload-dropzone-action" aria-hidden="true">
+                Browse files
+              </span>
               <input
                 aria-label="Choose photos"
+                aria-describedby={fileHint}
                 type="file"
                 accept={PHOTO_ACCEPT}
                 multiple
@@ -272,8 +287,8 @@ export function UploadForm({
           )}
         />
         <p className="field-hint">
-          {remaining} photo slots available. Original files are removed after
-          processing.
+          {remaining} {remaining === 1 ? "photo slot" : "photo slots"}{" "}
+          available. Original files are removed after processing.
         </p>
         {fileError && (
           <p role="alert" className="form-error">
@@ -287,12 +302,12 @@ export function UploadForm({
               {selectedFiles.length === 1 ? "photo" : "photos"} selected
             </p>
             {selectedFiles.map((file, index) => (
-              <div
+              <Item
                 className="selected-photo"
                 key={`${file.name}:${file.lastModified}:${index}`}
               >
                 <PhotoPreview file={file} />
-                <span className="truncate">{file.name}</span>
+                <ItemContent className="truncate">{file.name}</ItemContent>
                 <Button
                   type="button"
                   variant="ghost"
@@ -308,7 +323,7 @@ export function UploadForm({
                 >
                   <X />
                 </Button>
-              </div>
+              </Item>
             ))}
           </div>
         )}
@@ -329,12 +344,16 @@ export function UploadForm({
       {items.length > 0 && (
         <ul className="upload-queue" aria-live="polite">
           {items.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} data-status={item.status}>
               <div className="upload-item-main">
                 <PhotoPreview file={item.file} />
                 <span className="truncate">{item.file.name}</span>
                 {item.status === "done" ? (
-                  <Check className="text-green-700" size={16} />
+                  <Check
+                    className="upload-complete"
+                    size={16}
+                    aria-hidden="true"
+                  />
                 ) : item.status === "error" ? (
                   <Button
                     type="button"
@@ -381,9 +400,12 @@ export function UploadForm({
                   </Button>
                 )}
               </div>
-              <div className="upload-progress">
-                <span style={{ width: `${item.progress}%` }} />
-              </div>
+              <progress
+                className="album-progress upload-progress"
+                aria-label={`Upload progress for ${item.file.name}`}
+                max={100}
+                value={item.progress}
+              />
               <p
                 className={
                   item.status === "error" ? "form-error" : "field-hint"

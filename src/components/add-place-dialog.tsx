@@ -43,17 +43,19 @@ export function AddPlaceDialog({
         if (!value) close();
       }}
     >
-      <DialogContent>
+      <DialogContent
+        className={`album-dialog photo-upload-dialog${busy ? " upload-is-busy" : ""}`}
+      >
         <p className="dialog-step">
           {place ? "Step 2 of 2 · Photos" : "Step 1 of 2 · Place"}
         </p>
         <DialogTitle className="dialog-title" ref={title} tabIndex={-1}>
-          {place ? `Add photos to ${place.name}` : "Somewhere you have been."}
+          {place ? `Add photos to ${place.name}` : "Add a place"}
         </DialogTitle>
         <DialogDescription className="dialog-description">
           {place
             ? "Your place is saved. Add a few photos now, or come back later."
-            : "Add a place to your globe. A little dot with a story behind it."}
+            : "Find a city or mark a place on the map."}
         </DialogDescription>
         {place ? (
           <>
