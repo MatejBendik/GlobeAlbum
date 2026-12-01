@@ -20,6 +20,10 @@ const identities = new Map<
   { id: string; name: string; email: string; emailVerified: boolean }
 >();
 const googleLinkedUsers = new Set<string>();
+const heldAccountLists = new Map<
+  string,
+  ReturnType<typeof Promise.withResolvers<void>>
+>();
 createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
   if (req.url === "/health") {
@@ -38,7 +42,7 @@ createServer(async (req, res) => {
   if (req.url === "/test/session" && req.method === "POST") {
     let body = "";
     for await (const part of req) body += part;
-    const { userId } = JSON.parse(body);
+    const { userId, holdAccountList } = JSON.parse(body);
     const user = await db.user.findUnique({ where: { id: userId } });
     if (!user) {
       res.writeHead(404).end("{}");
@@ -47,7 +51,15 @@ createServer(async (req, res) => {
     const token = randomUUID();
     identities.set(userId, user);
     sessions.set(token, userId);
+    if (holdAccountList) heldAccountLists.set(userId, Promise.withResolvers());
     res.end(JSON.stringify({ token }));
+    return;
+  }
+  if (req.method === "POST" && req.url?.startsWith("/test/release-accounts/")) {
+    const userId = req.url.slice("/test/release-accounts/".length);
+    heldAccountLists.get(userId)?.resolve();
+    heldAccountLists.delete(userId);
+    res.end("{}");
     return;
   }
   const token = /(?:^|;\s*)__Secure-neon-auth\.session_token=([^;]+)/.exec(
@@ -59,6 +71,7 @@ createServer(async (req, res) => {
       res.writeHead(401).end("{}");
       return;
     }
+    await heldAccountLists.get(userId)?.promise;
     res.end(
       JSON.stringify([
         { providerId: "credential" },

@@ -147,3 +147,13 @@ and an open-profile link when published. Section links lead to photo, profile
 details, and account controls. The desktop and mobile Chromium runs verified
 name updates, stable addresses, avatar publication and revocation, and the
 profile layout in both themes.
+
+2026-12-01 settings loading fix. When an account lookup was held open, the
+shared fallback put the footer 630px from the top of a 900px viewport. Settings
+now streams a route-specific skeleton in the same full-height shell as the
+profile form. The browser regression holds the local Auth response, checks the
+footer position while the skeleton is present, then releases the response and
+verifies that the correct account details render. All eight focused desktop and
+mobile Chromium settings cases passed. Trace captures checked the skeleton on
+both viewports. The fallback contains no account data. The [Next.js loading file convention](https://nextjs.org/docs/app/api-reference/file-conventions/loading)
+was verified 2026-12-01.

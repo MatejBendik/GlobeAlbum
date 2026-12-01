@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { currentUser, getAuth } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader } from "@/components/page-header";
 import { ProfileSettings } from "@/components/profile-settings";
-import { Button } from "@/components/ui/button";
 import { OAuthNotice } from "@/components/oauth-notice";
 import { toNavigationViewer } from "@/lib/navigation-viewer";
 import { globeAvatarUrl } from "@/lib/storage";
+import { SettingsShell } from "./settings-shell";
 
 export const metadata: Metadata = {
   title: "Profile settings",
@@ -45,41 +42,24 @@ export default async function SettingsPage({
   });
 
   return (
-    <div className="settings-page">
-      <PageHeader viewer={viewer}>
-        <Button asChild variant="ghost" className="compact-nav-action">
-          <Link href="/studio" aria-label="Back to my globe">
-            <ArrowLeft />
-            <span>My globe</span>
-          </Link>
-        </Button>
-      </PageHeader>
-      <main className="settings-content">
-        <div className="settings-heading">
-          <h1>Profile settings</h1>
-          <p>
-            Choose how you appear on your globe and manage access to your
-            account.
-          </p>
-        </div>
-        <OAuthNotice error={error} linking />
-        <ProfileSettings
-          displayName={globe.displayName}
-          avatarUrl={viewer.avatarUrl}
-          hasGooglePhoto={!!user.avatarUrl}
-          hasCustomAvatar={!!globe.avatarKey}
-          username={globe.username}
-          email={user.email}
-          published={globe.published}
-          googleClientId={process.env.GOOGLE_CLIENT_ID ?? ""}
-          googleConnected={
-            accounts?.data && !accounts.error
-              ? accounts.data.some((account) => account.providerId === "google")
-              : null
-          }
-          profileUrl={`${process.env.APP_ORIGIN?.replace(/\/$/, "") ?? ""}/u/${globe.username}`}
-        />
-      </main>
-    </div>
+    <SettingsShell viewer={viewer}>
+      <OAuthNotice error={error} linking />
+      <ProfileSettings
+        displayName={globe.displayName}
+        avatarUrl={viewer.avatarUrl}
+        hasGooglePhoto={!!user.avatarUrl}
+        hasCustomAvatar={!!globe.avatarKey}
+        username={globe.username}
+        email={user.email}
+        published={globe.published}
+        googleClientId={process.env.GOOGLE_CLIENT_ID ?? ""}
+        googleConnected={
+          accounts?.data && !accounts.error
+            ? accounts.data.some((account) => account.providerId === "google")
+            : null
+        }
+        profileUrl={`${process.env.APP_ORIGIN?.replace(/\/$/, "") ?? ""}/u/${globe.username}`}
+      />
+    </SettingsShell>
   );
 }

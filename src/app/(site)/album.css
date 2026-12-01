@@ -486,6 +486,63 @@
   line-height: 1.5;
 }
 
+.settings-skeleton {
+  --settings-placeholder: color-mix(
+    in srgb,
+    var(--album-muted) 24%,
+    var(--album-chart)
+  );
+}
+
+.settings-skeleton span {
+  display: block;
+  border-radius: 6px;
+  background: var(--settings-placeholder);
+}
+
+.settings-skeleton .settings-skeleton-avatar {
+  flex: none;
+  border-radius: 50%;
+  background: var(--settings-placeholder);
+}
+
+.settings-skeleton-lines,
+.settings-skeleton-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-skeleton-lines {
+  width: min(100%, 160px);
+}
+
+.settings-skeleton-lines span {
+  height: 12px;
+}
+
+.settings-skeleton-lines span:first-child {
+  width: 70%;
+  height: 16px;
+}
+
+.settings-skeleton-nav {
+  min-height: 43px;
+  align-items: center;
+}
+
+.settings-skeleton-nav span {
+  width: 58px;
+  height: 10px;
+}
+
+.settings-skeleton-fields span {
+  height: 41px;
+}
+
+.settings-skeleton-fields span:last-child {
+  width: 104px;
+}
+
 .settings-page .settings-delete h3,
 .settings-page .form-error,
 .album-dialog .form-error {

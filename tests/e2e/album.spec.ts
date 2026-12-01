@@ -53,6 +53,7 @@ async function account(
   context: BrowserContext,
   onboarded = false,
   image?: string,
+  holdAccountList = false,
 ) {
   const id = randomUUID();
   const username = `tester-${id.slice(0, 8)}`;
@@ -68,7 +69,7 @@ async function account(
   const response = await fetch("http://127.0.0.1:8788/test/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ userId: id }),
+    body: JSON.stringify({ userId: id, holdAccountList }),
   });
   const { token } = await response.json();
   await context.addCookies([
@@ -1266,6 +1267,38 @@ test("shows account navigation when signed in and signs out from the dropdown", 
     "No sign-up needed",
   );
   await expect(nav.locator('a[href="/demo"]')).toHaveText("Explore an example");
+});
+
+test("keeps the footer below the viewport while profile settings load", async ({
+  page,
+  context,
+}) => {
+  const owner = await account(context, true, undefined, true);
+  const loading = page
+    .getByRole("status")
+    .filter({ hasText: /Opening your world|Loading profile settings/ });
+  try {
+    await page.goto("/studio");
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: "Profile settings" }).click();
+    await expect(loading).toBeAttached();
+    await expect(page.getByLabel("Sign-in email")).toHaveCount(0);
+    const footerTop = await page
+      .getByRole("contentinfo")
+      .evaluate(
+        (footer) => footer.getBoundingClientRect().top + window.scrollY,
+      );
+    expect(footerTop).toBeGreaterThanOrEqual(page.viewportSize()!.height);
+    await expect(loading).toHaveText("Loading profile settings…");
+  } finally {
+    await page.request.post(
+      `http://127.0.0.1:8788/test/release-accounts/${owner.id}`,
+    );
+  }
+  await expect(page.getByLabel("Sign-in email")).toHaveValue(
+    `${owner.id}@example.test`,
+  );
+  await expect(loading).not.toBeAttached();
 });
 
 test("edits a profile on its own settings page without changing its address", async ({
