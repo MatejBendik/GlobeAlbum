@@ -94,3 +94,22 @@ Six existing desktop/mobile Playwright scenarios passed for account navigation,
 gallery close/camera preservation and landing indexing. The React checklist
 found no new state, effects, data requests or accessibility concerns in this
 link-only change. Physical-device verification remains separate.
+
+2026-12-01 workspace redesign. The chart and panel use the landing page palette.
+Place rows use a single native button with a dedicated thumbnail, place,
+country, and photo count. Search accepts a city or country, and the place list
+stays available without WebGL. Anonymous visitors see the creation label at
+narrow widths. The shape of the floating right panel draws from the shadcn
+`sidebar-04` and `sidebar-14` blocks. The actual rows and search field adapt
+shadcn Item and Input Group. Sources verified 2026-12-01.
+
+- [shadcn/ui sidebar blocks](https://ui.shadcn.com/blocks/sidebar)
+- [shadcn/ui Item](https://ui.shadcn.com/docs/components/radix/item)
+- [shadcn/ui Input Group](https://ui.shadcn.com/docs/components/radix/input-group)
+- [shadcn/ui theming](https://ui.shadcn.com/docs/theming)
+
+Desktop and mobile Chromium checks exercised the public globe, search,
+keyboard gallery access, and restoration of focus to the Places trigger.
+A 320px verification used the actual viewport width to check for overflow.
+At 667 × 375px, the whole panel scrolls so the first and last rows are
+reachable. Mobile checks used Chromium emulation.

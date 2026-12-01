@@ -90,3 +90,10 @@ Its light theme is configured independently of the page theme, and its GlobeAlbu
 link opens the full example. The landing frame uses a rectangle on desktop and
 a square on mobile. Gallery selection uses the example's existing photographs.
 The owner Share modal retains the established configuration and preview.
+
+## User-requested refinement — 2026-12-01
+
+The Share dialog uses the album palette, displays visibility in its header,
+and groups the URL and its copy action in a single field. The embed settings
+and live preview stay below the share link. Publishing, hiding, responsive
+preview settings, and independent clipboard actions use the existing paths.

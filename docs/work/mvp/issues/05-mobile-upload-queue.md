@@ -43,3 +43,13 @@ according to selection/batch size. Existing cancellation/retry coverage remains.
 2026-11-06 processing repair: all 41 browser scenarios pass with the actual Sharp/HEIC
 processor. A separate real-R2 smoke passes PNG/HEIC, and both previously failing
 owner JPEGs completed normally to READY in Neon. No Cloudflare Images plan is used.
+
+2026-12-01 upload redesign. The file picker and selection rows use the album
+palette and local thumbnails. Upload progress uses a labeled native progress
+element. The presentation draws from the
+[Dice UI File Upload pattern](https://diceui.com/docs/components/radix/file-upload),
+verified 2026-12-01. The existing transport and queue manage cancellation and
+retry. Desktop and mobile Chromium tests exercised size validation and a batch
+with an injected failure, a cancelled transfer, and a successful retry.
+Closing the photo dialog returns focus to the gallery or visit action that
+opened it. The focused browser check exercised both launchers.

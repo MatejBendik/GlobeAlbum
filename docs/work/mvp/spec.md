@@ -158,6 +158,13 @@ sharing columns with a permanent left sidebar. The complete place list opens as
 a floating right panel, closes with its button or Escape, and opens automatically
 when WebGL is unavailable. Owner add/share actions remain directly available.
 
+On 2026-12-01 the user requested a visual redesign of Profile settings,
+public globes, the right-hand place list, and the place photo and sharing
+dialogs. Carry the landing page palette into these surfaces in both themes.
+The place list remains a floating panel with search and gallery access.
+Profile settings group the photo, public identity, and account controls.
+Photo selection retains the existing preview, validation, and upload lifecycle.
+
 Landing postcards open their place gallery directly. Signed-in navigation shows
 an account dropdown with My globe, Profile settings, public profile when published,
 and Sign out. Anonymous navigation retains the example/registration actions.

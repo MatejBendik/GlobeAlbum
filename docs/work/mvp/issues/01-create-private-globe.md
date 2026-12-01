@@ -141,3 +141,9 @@ Chromium emulation.
 asked to make this clear before registration. The landing introduction now
 states this in bold. Local Chromium checks confirmed the message appears
 before scrolling at 320, 390, and 1440px, and the creation link leads to sign-in.
+
+2026-12-01 profile redesign. A profile identity strip shows publication state
+and an open-profile link when published. Section links lead to photo, profile
+details, and account controls. The desktop and mobile Chromium runs verified
+name updates, stable addresses, avatar publication and revocation, and the
+profile layout in both themes.
