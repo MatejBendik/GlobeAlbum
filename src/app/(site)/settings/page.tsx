@@ -56,9 +56,11 @@ export default async function SettingsPage({
       </PageHeader>
       <main className="settings-content">
         <div className="settings-heading">
-          <p className="settings-eyebrow">Your account</p>
           <h1>Profile settings</h1>
-          <p>Manage your profile and account in one place.</p>
+          <p>
+            Choose how you appear on your globe and manage access to your
+            account.
+          </p>
         </div>
         <OAuthNotice error={error} linking />
         <ProfileSettings

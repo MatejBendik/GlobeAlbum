@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Globe2, LockKeyhole, LogOut } from "lucide-react";
+import { ArrowUpRight, Check, Globe2, LockKeyhole, LogOut } from "lucide-react";
 import {
   deleteAccountAction,
   renameAction,
@@ -56,13 +56,35 @@ export function ProfileSettings({
           <p className="settings-identity-name">{displayName}</p>
           <p className="settings-identity-address">/u/{username}</p>
         </div>
-        <span className="settings-visibility">
-          {published ? <Globe2 /> : <LockKeyhole />}
-          {published ? "Published globe" : "Private globe"}
-        </span>
+        <div className="settings-identity-actions">
+          <span className="settings-visibility" data-published={published}>
+            {published ? <Globe2 /> : <LockKeyhole />}
+            {published ? "Published globe" : "Private globe"}
+          </span>
+          {published && (
+            <Button asChild size="sm" variant="secondary">
+              <Link href={`/u/${encodeURIComponent(username)}`}>
+                View public globe <ArrowUpRight />
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
-      <section className="settings-section" aria-labelledby="avatar-heading">
+      <nav
+        className="settings-section-nav"
+        aria-label="Profile settings sections"
+      >
+        <a href="#profile-photo">Profile photo</a>
+        <a href="#profile">Profile details</a>
+        <a href="#account">Account</a>
+      </nav>
+
+      <section
+        className="settings-section"
+        id="profile-photo"
+        aria-labelledby="avatar-heading"
+      >
         <div className="settings-section-intro">
           <h2 id="avatar-heading">Profile photo</h2>
           <p>
@@ -76,7 +98,11 @@ export function ProfileSettings({
         />
       </section>
 
-      <section className="settings-section" aria-labelledby="profile-heading">
+      <section
+        className="settings-section"
+        id="profile"
+        aria-labelledby="profile-heading"
+      >
         <div className="settings-section-intro">
           <h2 id="profile-heading">Profile</h2>
           <p>How you appear on your globe.</p>
@@ -168,7 +194,11 @@ export function ProfileSettings({
         </form>
       </section>
 
-      <section className="settings-section" aria-labelledby="account-heading">
+      <section
+        className="settings-section"
+        id="account"
+        aria-labelledby="account-heading"
+      >
         <div className="settings-section-intro">
           <h2 id="account-heading">Account</h2>
           <p>Manage access to your account.</p>
