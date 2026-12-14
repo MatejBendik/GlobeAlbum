@@ -79,9 +79,9 @@ export default async function HomePage() {
         <figure className="story-photo">
           <img
             src={coastPhoto.displayUrl}
-            srcSet={`${coastPhoto.thumbnailUrl} 320w, ${coastPhoto.displayUrl} 1600w`}
+            srcSet={`${coastPhoto.thumbnailUrl} 320w, ${coastPhoto.displayUrl} 1254w`}
             sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1280px) 48vw, 560px"
-            alt="Colorful houses on a rocky coast in Cinque Terre"
+            alt="A smiling traveler above the colorful houses of Cinque Terre"
             width={900}
             height={680}
             loading="lazy"

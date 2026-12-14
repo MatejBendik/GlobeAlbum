@@ -17,10 +17,8 @@ Recorded 2026-11-05.
 - GeoNames data requires attribution under CC BY. The place form links to
   GeoNames. Persisted provider identifiers remain separate from internal IDs.
   Source: https://www.geonames.org/export/
-- Example-only photographs use remote Unsplash image URLs. They do not belong
-  to a user account or the private storage pipeline. Replace them with owned
-  assets before a production marketing launch if stable controlled delivery is
-  required. License: https://unsplash.com/license
+- As of 2026-12-14 the example album uses AI-generated travel snapshots of
+  fictional people stored in Cloudflare R2. They are separate from user albums.
 - Committed tiny PNG/HEIC fixtures are synthetic and contain no personal content.
 
 The visual design and UI source are original to this project. Clerk and AlignUI
@@ -62,4 +60,3 @@ Primary sources verified 2026-11-30.
 - [Bricolage Grotesque upstream repository](https://github.com/ateliertriay/bricolage)
 - [Google Fonts distribution and license](https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque)
 - [Next.js local font documentation](https://nextjs.org/docs/app/getting-started/fonts#local-fonts)
-- [Unsplash license](https://unsplash.com/license)

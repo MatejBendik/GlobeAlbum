@@ -110,9 +110,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           GeoNames receives the text of city searches. When you open the manual
-          map, your browser requests map tiles from OpenStreetMap. The example
-          globe loads demo photos from Unsplash. Direct browser requests can
-          share connection details such as your IP address with those services.
+          map, your browser requests map tiles from OpenStreetMap. These
+          requests can share connection details such as your IP address with
+          OpenStreetMap.
         </li>
       </ul>
       <p>

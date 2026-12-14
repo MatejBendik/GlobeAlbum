@@ -113,3 +113,11 @@ keyboard gallery access, and restoration of focus to the Places trigger.
 A 320px verification used the actual viewport width to check for overflow.
 At 667 × 375px, the whole panel scrolls so the first and last rows are
 reachable. Mobile checks used Chromium emulation.
+
+2026-12-14 — Replaced the six landscape covers with generated traveler
+photos. The existing storage Worker wrote and returned all twelve WebP
+variants under `photos/demo-v1-{place}/{thumbnail,display}.webp` in private
+R2. Both the signed reads and local demo responses matched the source WebP
+bytes. Unknown places and original filenames returned 404. Local Chromium
+loaded the landing preview, demo globe, Paris gallery and demo embed.
+The local share card rendered three new thumbnails.

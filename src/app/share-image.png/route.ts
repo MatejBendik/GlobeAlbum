@@ -1,4 +1,5 @@
-import { demoGlobe } from "@/lib/demo";
+import { photoUrl, storageConfigured } from "@/lib/storage";
+import { demoGlobe, demoPhotoKey } from "@/lib/demo";
 import { renderShareImage } from "@/lib/share-image";
 
 export const dynamic = "force-static";
@@ -10,10 +11,13 @@ export async function GET() {
     label: "GLOBEALBUM.COM",
     style: demoGlobe.style,
     places: demoGlobe.places,
-    photos: demoGlobe.places
-      .slice(0, 3)
-      .flatMap(({ coverUrl, name }) =>
-        coverUrl ? [{ url: coverUrl, place: name }] : [],
-      ),
+    photos: storageConfigured()
+      ? await Promise.all(
+          demoGlobe.places.slice(0, 3).map(async ({ id, name }) => ({
+            url: await photoUrl(demoPhotoKey(id, "thumbnail.webp")),
+            place: name,
+          })),
+        )
+      : [],
   });
 }
