@@ -10,7 +10,8 @@ import { readFileSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import sharp from "sharp";
-import { TEST_ORIGIN } from "./constants";
+import { verifyMediaGrant } from "../../src/lib/upload-grant";
+import { TEST_ORIGIN, TEST_SESSION_SECRET } from "./constants";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.TEST_DATABASE_URL! }),
@@ -166,9 +167,16 @@ test("keeps the theme beside the signed-in account and its private avatar", asyn
       trigger.boundingBox(),
     ]);
     expect(themeButton!.x).toBeLessThan(accountButton!.x);
+    // The landing header follows the centered hero grid. App headers use fixed gutters.
+    const expectedX =
+      route === "/"
+        ? (await page.locator(".hero-copy").boundingBox())!.x
+        : page.viewportSize()!.width <= 760
+          ? 16
+          : 28;
+    expect(logo!.x).toBeCloseTo(expectedX, 0);
     headerSizes.push([
       header!.height,
-      logo!.x,
       logo!.height,
       themeButton!.height,
       accountButton!.height,
@@ -758,13 +766,17 @@ test("browses repeated-visit photos, edits a caption and deletes the account", a
       },
     },
   });
-  // UI test only: image delivery is verified separately against real Cloudflare.
-  await page.route(/^http:\/\/127\.0\.0\.1:8787\/image\?/, (route) =>
-    route.fulfill({
+  const displayRequests: string[] = [];
+  await page.route(/^http:\/\/127\.0\.0\.1:8787\/image\?/, async (route) => {
+    const token = new URL(route.request().url()).searchParams.get("grant");
+    const grant = await verifyMediaGrant(token ?? "", TEST_SESSION_SECRET);
+    if (grant?.key.endsWith("/display.webp")) displayRequests.push(grant.key);
+    await route.fulfill({
       contentType: "image/png",
+      headers: { "Cache-Control": "private, no-store" },
       body: readFileSync("tests/fixtures/tiny.png"),
-    }),
-  );
+    });
+  });
   await page.goto(`/studio?place=${place.id}`);
   await expect(page.getByLabel("A little context")).toHaveValue("First visit");
   await page.getByRole("button", { name: "Next photo" }).click();
@@ -781,6 +793,11 @@ test("browses repeated-visit photos, edits a caption and deletes the account", a
   });
   await expect(page.getByLabel("A little context")).toHaveValue("Second visit");
   await page.getByRole("button", { name: "Previous photo" }).click();
+  await expect(page.locator(".gallery-main-image")).toBeVisible();
+  expect(displayRequests).toEqual([
+    "photos/first/display.webp",
+    "photos/second/display.webp",
+  ]);
   await page.getByLabel("A little context").fill("A new memory");
   await page.getByRole("button", { name: "Save caption" }).click();
   await expect

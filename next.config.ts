@@ -6,6 +6,19 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        source: "/demo-v2/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/:file(land-dots\\.json|atlas-countries\\.geojson)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

@@ -10,7 +10,7 @@ import {
   GLOBE_STYLES,
   type GlobeStyle,
 } from "@/lib/globe-style";
-import { PlaceGallery } from "./place-gallery";
+import { PlaceGallery } from "./lazy-gallery";
 import { GlobeStage } from "./globe-stage";
 
 const unchanged = () => {};

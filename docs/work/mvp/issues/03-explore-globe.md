@@ -121,3 +121,9 @@ R2. Both the signed reads and local demo responses matched the source WebP
 bytes. Unknown places and original filenames returned 404. Local Chromium
 loaded the landing preview, demo globe, Paris gallery and demo embed.
 The local share card rendered three new thumbnails.
+
+2026-12-22 — [Performance measurements](../../../performance.md) compare local
+production builds with the same demo photos. Verified all twelve public demo
+variants against the existing R2-backed API. The new static paths are versioned.
+The previous URLs still work. Private gallery reads retain short-lived grants
+and no-store delivery. Hosted latency and real mobile GPU behavior remain unverified.

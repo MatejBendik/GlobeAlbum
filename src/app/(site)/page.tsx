@@ -6,7 +6,7 @@ import { navigationViewer } from "@/lib/navigation-viewer";
 import { PageHeader } from "@/components/page-header";
 import { HeroGlobe } from "@/components/hero-globe";
 import { demoGallery, demoGlobe } from "@/lib/demo";
-import { DEMO_EMBED_USERNAME, EMBED_SANDBOX, embedPath } from "@/lib/embed";
+import { LandingEmbed } from "@/components/landing-embed";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -148,13 +148,8 @@ export default async function HomePage() {
               <span>Travel journal</span>
               <strong>{demoGlobe.displayName}</strong>
             </figcaption>
-            <iframe
-              id="embedded-globe"
-              src={embedPath(DEMO_EMBED_USERNAME, "light")}
+            <LandingEmbed
               title={`${demoGlobe.displayName} — embedded travel globe`}
-              loading="lazy"
-              sandbox={EMBED_SANDBOX}
-              referrerPolicy="strict-origin-when-cross-origin"
             />
           </figure>
         </div>

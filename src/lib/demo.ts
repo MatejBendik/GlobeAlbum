@@ -61,7 +61,7 @@ export const demoGlobe: GlobeDto = {
     photoCount: 1,
     visitCount: id === "paris" ? 3 : 1,
     coverPhotoId: id,
-    coverUrl: `/api/demo/${id}/thumbnail.webp`,
+    coverUrl: `/demo-v2/${id}/thumbnail.webp`,
   })),
 };
 export function demoGallery(id: string): GalleryDto {
@@ -71,8 +71,8 @@ export function demoGallery(id: string): GalleryDto {
       .map(([id, , , , , caption]) => ({
         id,
         caption,
-        thumbnailUrl: `/api/demo/${id}/thumbnail.webp`,
-        displayUrl: `/api/demo/${id}/display.webp`,
+        thumbnailUrl: `/demo-v2/${id}/thumbnail.webp`,
+        displayUrl: `/demo-v2/${id}/display.webp`,
       })),
   };
 }

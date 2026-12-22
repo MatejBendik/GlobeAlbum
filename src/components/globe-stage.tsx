@@ -1,10 +1,56 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { Globe2, LocateFixed, Pause, Play, List } from "lucide-react";
 import type { GlobeStyle } from "@/lib/globe-style";
 import type { PlaceDto } from "@/lib/types";
 import { Button } from "./ui/button";
+
+export type AtlasCountry = {
+  geometry: { type: "Polygon" | "MultiPolygon"; coordinates: unknown[] };
+  name: string;
+  code: string;
+  latitude: number;
+  longitude: number;
+  rank: number;
+};
+
+export type GlobeWebGLConfig = {
+  canvas: HTMLCanvasElement;
+  context: WebGL2RenderingContext;
+  antialias: true;
+  alpha: true;
+};
+
+let countriesCache: AtlasCountry[] | null = null;
+let countriesRequest: Promise<AtlasCountry[]> | null = null;
+
+function loadAtlasCountries(): Promise<AtlasCountry[]> {
+  if (countriesCache) return Promise.resolve(countriesCache);
+  if (!countriesRequest) {
+    countriesRequest = fetch("/atlas-countries.geojson")
+      .then((response) => {
+        if (!response.ok) throw new Error("Atlas geometry unavailable");
+        return response.json() as Promise<AtlasCountry[]>;
+      })
+      .then((data) => {
+        countriesCache = data;
+        return data;
+      })
+      .catch((error) => {
+        countriesRequest = null;
+        throw error;
+      });
+  }
+  return countriesRequest;
+}
+
 const Renderer = dynamic(() => import("./globe-renderer"), {
   ssr: false,
   loading: () => (
@@ -38,14 +84,19 @@ export function GlobeStage({
   renderPaused?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const claimRendererRef = useRef<(() => void) | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [supported, setSupported] = useState<boolean | null>(null);
+  const [rendererConfig, setRendererConfig] = useState<
+    GlobeWebGLConfig | undefined
+  >(undefined);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [rotationOverride, setRotationOverride] = useState<boolean>();
   const rotating = rotationOverride ?? !reducedMotion;
   const [reset, setReset] = useState(0);
   const [inView, setInView] = useState(true);
   const [documentVisible, setDocumentVisible] = useState(true);
+  const notifyUnavailable = useEffectEvent(() => onUnavailable?.());
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) =>
       setInView(entry.isIntersecting),
@@ -62,14 +113,13 @@ export function GlobeStage({
   }, []);
   const handleFailure = useCallback(() => {
     setSupported(false);
+    setRendererConfig(undefined);
     onUnavailable?.();
   }, [onUnavailable]);
+  const handleRendererMount = useCallback(() => {
+    claimRendererRef.current?.();
+  }, []);
   useEffect(() => {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgl2");
-    setSupported(!!context);
-    if (!context) onUnavailable?.();
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const change = () => {
       setReducedMotion(media.matches);
@@ -77,17 +127,65 @@ export function GlobeStage({
     };
     change();
     media.addEventListener("change", change);
-    return () => media.removeEventListener("change", change);
-  }, [onUnavailable]);
+
+    // Probe WebGL2 once and hand the live canvas/context to Three.js.
+    const canvas = document.createElement("canvas");
+    let context: WebGL2RenderingContext | null = null;
+    try {
+      context = canvas.getContext("webgl2", { antialias: true, alpha: true });
+    } catch {
+      context = null;
+    }
+    if (!context) {
+      setSupported(false);
+      notifyUnavailable();
+      return () => media.removeEventListener("change", change);
+    }
+
+    let claimed = false;
+    claimRendererRef.current = () => {
+      claimed = true;
+    };
+    setRendererConfig({
+      canvas,
+      context,
+      antialias: true,
+      alpha: true,
+    });
+    setSupported(true);
+    void import("./globe-renderer");
+    return () => {
+      media.removeEventListener("change", change);
+      claimRendererRef.current = null;
+      if (!claimed) {
+        context.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+    };
+  }, []);
   useEffect(() => {
-    if (!container.current) return;
+    if (supported && globeStyle !== "dotted") {
+      loadAtlasCountries().catch(() => {});
+    }
+  }, [supported, globeStyle]);
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const updateSize = (width: number, height: number) => {
+      const nextWidth = Math.round(width);
+      const nextHeight = Math.round(height);
+      if (nextWidth <= 0 || nextHeight <= 0) return;
+      setSize((current) =>
+        current.width === nextWidth && current.height === nextHeight
+          ? current
+          : { width: nextWidth, height: nextHeight },
+      );
+    };
+    const rect = element.getBoundingClientRect();
+    updateSize(rect.width, rect.height);
     const observer = new ResizeObserver(([entry]) =>
-      setSize({
-        width: Math.round(entry.contentRect.width),
-        height: Math.round(entry.contentRect.height),
-      }),
+      updateSize(entry.contentRect.width, entry.contentRect.height),
     );
-    observer.observe(container.current);
+    observer.observe(element);
     return () => observer.disconnect();
   }, []);
   return (
@@ -109,6 +207,10 @@ export function GlobeStage({
           onSelect={onSelect}
           rotating={rotating && !pauseRotation}
           active={inView && documentVisible && !renderPaused}
+          rendererConfig={rendererConfig}
+          onRendererMount={handleRendererMount}
+          initialCountries={countriesCache ?? undefined}
+          loadCountries={loadAtlasCountries}
           onFailure={handleFailure}
         />
       ) : supported === false ? (

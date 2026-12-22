@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { preconnect } from "react-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -38,6 +39,67 @@ import { UploadForm } from "./upload-form";
 import { VisitForm } from "./place-form";
 import { ConfirmDialog } from "./confirm-dialog";
 
+const MAX_CACHED_DISPLAY_IMAGES = 3;
+
+type DisplayCacheState = {
+  mountedIds: string[];
+  loadedIds: string[];
+};
+
+function crossOriginImageHost(url: string | null | undefined) {
+  if (!url || (!url.startsWith("https://") && !url.startsWith("http://")))
+    return null;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+function canWarmImages() {
+  if (typeof navigator === "undefined") return false;
+  const connection = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (connection?.saveData) return false;
+  if (
+    connection?.effectiveType === "slow-2g" ||
+    connection?.effectiveType === "2g"
+  )
+    return false;
+  return true;
+}
+
+function upsertMountedId(
+  state: DisplayCacheState,
+  targetId: string,
+  protectedId?: string,
+): DisplayCacheState {
+  const withoutTarget = state.mountedIds.filter((id) => id !== targetId);
+  const nextMounted = [...withoutTarget, targetId];
+  let evicted: string | undefined;
+  if (nextMounted.length > MAX_CACHED_DISPLAY_IMAGES) {
+    const evictIndex = nextMounted.findIndex(
+      (id) => id !== targetId && id !== protectedId,
+    );
+    if (evictIndex !== -1) {
+      [evicted] = nextMounted.splice(evictIndex, 1);
+    }
+  }
+  const sameOrder =
+    nextMounted.length === state.mountedIds.length &&
+    nextMounted.every((id, i) => id === state.mountedIds[i]);
+  if (sameOrder && !evicted) return state;
+  return {
+    mountedIds: nextMounted,
+    loadedIds: evicted
+      ? state.loadedIds.filter((id) => id !== evicted)
+      : state.loadedIds,
+  };
+}
+
 export function PlaceGallery({
   place,
   owner,
@@ -57,18 +119,35 @@ export function PlaceGallery({
   galleryUrl?: string;
   albumStyle?: boolean;
 }) {
+  const imageOrigin = demo ? null : crossOriginImageHost(place.coverUrl);
+  if (imageOrigin) preconnect(imageOrigin);
+
   const [gallery, setGallery] = useState<GalleryDto | null>(null),
     [index, setIndex] = useState(0),
     [error, setError] = useState(""),
     [imageError, setImageError] = useState(false),
     [revision, setRevision] = useState(0);
+  const [displayCache, setDisplayCache] = useState<DisplayCacheState>({
+    mountedIds: [],
+    loadedIds: [],
+  });
+  const [renewingDisplayIds, setRenewingDisplayIds] = useState<string[]>([]);
+  const [displayRetries, setDisplayRetries] = useState<Record<string, number>>(
+    {},
+  );
+  const [thumbRetries, setThumbRetries] = useState<Record<string, number>>({});
   const [uploadOpen, setUploadOpen] = useState(false),
     [uploadBusy, setUploadBusy] = useState(false),
     [visitOpen, setVisitOpen] = useState(false),
     [editingVisit, setEditingVisit] = useState<VisitDto | undefined>(),
     [uploadVisit, setUploadVisit] = useState("");
   const touch = useRef<number | null>(null),
-    renewed = useRef(new Set<string>());
+    renewed = useRef(new Set<string>()),
+    renewedThumbs = useRef(new Set<string>()),
+    pendingDisplayRenewal = useRef(new Set<string>()),
+    pendingThumbRenewal = useRef(new Set<string>()),
+    loadedDisplayUrls = useRef(new Map<string, string>()),
+    loadedThumbUrls = useRef(new Map<string, string>());
   const galleryTrigger = useRef<HTMLElement | null>(null);
   const galleryTitle = useRef<HTMLHeadingElement>(null);
   const uploadTrigger = useRef<HTMLButtonElement | null>(null);
@@ -89,28 +168,190 @@ export function PlaceGallery({
     })
       .then(async (response) => {
         const value = await response.json();
-        if (!response.ok)
+        if (!response.ok) {
+          if (response.status === 403 || response.status === 404) {
+            loadedDisplayUrls.current.clear();
+            loadedThumbUrls.current.clear();
+            pendingDisplayRenewal.current.clear();
+            pendingThumbRenewal.current.clear();
+            setDisplayCache({ mountedIds: [], loadedIds: [] });
+            setRenewingDisplayIds([]);
+            setGallery(null);
+          }
           throw new Error(value.error ?? "Could not load this place.");
-        setGallery(value);
+        }
+        const nextGallery = value as GalleryDto;
+        const validIds = new Set(nextGallery.photos.map((item) => item.id));
+        for (const id of loadedDisplayUrls.current.keys()) {
+          if (!validIds.has(id)) loadedDisplayUrls.current.delete(id);
+        }
+        for (const id of loadedThumbUrls.current.keys()) {
+          if (!validIds.has(id)) loadedThumbUrls.current.delete(id);
+        }
+        setDisplayCache((current) => {
+          const mountedIds = current.mountedIds.filter((id) =>
+            validIds.has(id),
+          );
+          const loadedIds = current.loadedIds.filter((id) => validIds.has(id));
+          if (
+            mountedIds.length === current.mountedIds.length &&
+            loadedIds.length === current.loadedIds.length
+          )
+            return current;
+          return { mountedIds, loadedIds };
+        });
+        if (pendingDisplayRenewal.current.size > 0) {
+          const renewedIds = Array.from(pendingDisplayRenewal.current);
+          pendingDisplayRenewal.current.clear();
+          setDisplayRetries((current) => {
+            const next = { ...current };
+            for (const id of renewedIds) next[id] = (next[id] ?? 0) + 1;
+            return next;
+          });
+          setRenewingDisplayIds([]);
+        }
+        if (pendingThumbRenewal.current.size > 0) {
+          const renewedIds = Array.from(pendingThumbRenewal.current);
+          pendingThumbRenewal.current.clear();
+          setThumbRetries((current) => {
+            const next = { ...current };
+            for (const id of renewedIds) next[id] = (next[id] ?? 0) + 1;
+            return next;
+          });
+        }
+        // Keep already-loaded URLs intact across metadata refreshes so the
+        // browser reuses its in-memory DOM images instead of re-downloading.
+        setGallery({
+          ...nextGallery,
+          photos: nextGallery.photos.map((item) => ({
+            ...item,
+            displayUrl:
+              loadedDisplayUrls.current.get(item.id) ?? item.displayUrl,
+            thumbnailUrl:
+              loadedThumbUrls.current.get(item.id) ?? item.thumbnailUrl,
+          })),
+        });
       })
       .catch((error) => {
-        if (error.name !== "AbortError") setError(error.message);
+        if (error.name !== "AbortError") {
+          pendingDisplayRenewal.current.clear();
+          pendingThumbRenewal.current.clear();
+          setRenewingDisplayIds([]);
+          setError(error.message);
+        }
       });
     return () => controller.abort();
   }, [place.id, demo, revision, galleryUrl]);
-  const photos = gallery?.photos ?? [],
-    photo = photos[Math.min(index, Math.max(photos.length - 1, 0))];
+
+  const photos = gallery?.photos ?? [];
+  const activeIndex = photos.length ? Math.min(index, photos.length - 1) : 0;
+  const photo = photos[activeIndex];
+  const photoCount = gallery ? photos.length : place.photoCount;
+  const activeRenewing = photo ? renewingDisplayIds.includes(photo.id) : false;
+  const activeLoaded = photo
+    ? displayCache.loadedIds.includes(photo.id)
+    : false;
+
+  useEffect(() => {
+    if (!photo || imageError || activeRenewing) return;
+    setDisplayCache((current) => upsertMountedId(current, photo.id, photo.id));
+  }, [photo?.id, imageError, activeRenewing]);
+
+  useEffect(() => {
+    const mounted = new Set(displayCache.mountedIds);
+    for (const id of loadedDisplayUrls.current.keys()) {
+      if (!mounted.has(id)) loadedDisplayUrls.current.delete(id);
+    }
+  }, [displayCache.mountedIds]);
+
   const next = useCallback(
     (direction: number) => {
       setImageError(false);
-      setIndex(
-        (current) =>
-          (current + direction + Math.max(photos.length, 1)) %
-          Math.max(photos.length, 1),
-      );
+      setIndex((current) => {
+        const count = Math.max(photos.length, 1);
+        const clamped = Math.min(current, count - 1);
+        return (clamped + direction + count) % count;
+      });
     },
     [photos.length],
   );
+
+  const warmPhoto = useCallback(
+    (targetId: string | undefined) => {
+      if (
+        !targetId ||
+        !photo ||
+        photos.length <= 1 ||
+        targetId === photo.id ||
+        !activeLoaded ||
+        !canWarmImages()
+      )
+        return;
+      setDisplayCache((current) => {
+        if (current.mountedIds.includes(targetId)) return current;
+        const withActive = current.mountedIds.includes(photo.id)
+          ? current
+          : upsertMountedId(current, photo.id, photo.id);
+        return upsertMountedId(withActive, targetId, photo.id);
+      });
+    },
+    [photo, photos.length, activeLoaded],
+  );
+
+  function handleDisplayLoad(item: PhotoDto) {
+    loadedDisplayUrls.current.set(item.id, item.displayUrl);
+    setDisplayCache((current) =>
+      current.loadedIds.includes(item.id)
+        ? current
+        : { ...current, loadedIds: [...current.loadedIds, item.id] },
+    );
+  }
+
+  function handleDisplayError(itemId: string, isActive: boolean) {
+    loadedDisplayUrls.current.delete(itemId);
+    setDisplayCache((current) => ({
+      mountedIds: isActive
+        ? current.mountedIds
+        : current.mountedIds.filter((id) => id !== itemId),
+      loadedIds: current.loadedIds.filter((id) => id !== itemId),
+    }));
+    if (!isActive) return;
+    if (!demo && !renewed.current.has(itemId)) {
+      renewed.current.add(itemId);
+      pendingDisplayRenewal.current.add(itemId);
+      setRenewingDisplayIds((current) =>
+        current.includes(itemId) ? current : [...current, itemId],
+      );
+      setRevision((value) => value + 1);
+    } else {
+      setImageError(true);
+    }
+  }
+
+  function handleThumbnailError(itemId: string) {
+    loadedThumbUrls.current.delete(itemId);
+    if (!demo && !renewedThumbs.current.has(itemId)) {
+      renewedThumbs.current.add(itemId);
+      pendingThumbRenewal.current.add(itemId);
+      setRevision((value) => value + 1);
+    }
+  }
+
+  const renderedDisplayIds = new Set(
+    displayCache.mountedIds.filter((id) => !renewingDisplayIds.includes(id)),
+  );
+  if (photo && !imageError && !activeRenewing) renderedDisplayIds.add(photo.id);
+  else if (photo) renderedDisplayIds.delete(photo.id);
+  const renderedDisplayPhotos = photos.filter((item) =>
+    renderedDisplayIds.has(item.id),
+  );
+  const prevPhoto =
+    photos.length > 1
+      ? photos[(activeIndex - 1 + photos.length) % photos.length]
+      : undefined;
+  const nextPhoto =
+    photos.length > 1 ? photos[(activeIndex + 1) % photos.length] : undefined;
+
   function changed() {
     setImageError(false);
     refresh();
@@ -182,21 +423,39 @@ export function PlaceGallery({
             }}
           >
             {photo && !imageError ? (
-              <img
-                key={photo.displayUrl}
-                src={photo.displayUrl}
-                alt={
-                  photo.caption ||
-                  `${place.name}, ${countryName(place.country)}`
-                }
-                className="gallery-main-image"
-                onError={() => {
-                  if (!demo && !renewed.current.has(photo.id)) {
-                    renewed.current.add(photo.id);
-                    setRevision((value) => value + 1);
-                  } else setImageError(true);
-                }}
-              />
+              <>
+                {(!activeLoaded || activeRenewing) && (
+                  <Loader2
+                    className="animate-spin gallery-loading-indicator"
+                    size={24}
+                    aria-hidden="true"
+                  />
+                )}
+                {renderedDisplayPhotos.map((item) => {
+                  const isActive = item.id === photo.id;
+                  return (
+                    <img
+                      key={`${item.id}:${displayRetries[item.id] ?? 0}`}
+                      src={item.displayUrl}
+                      alt={
+                        isActive
+                          ? item.caption ||
+                            `${place.name}, ${countryName(place.country)}`
+                          : ""
+                      }
+                      aria-hidden={isActive ? undefined : true}
+                      hidden={!isActive}
+                      className={
+                        isActive ? "gallery-main-image" : "gallery-cached-image"
+                      }
+                      decoding="async"
+                      fetchPriority={isActive ? "high" : "low"}
+                      onLoad={() => handleDisplayLoad(item)}
+                      onError={() => handleDisplayError(item.id, isActive)}
+                    />
+                  );
+                })}
+              </>
             ) : (
               <div className="gallery-empty">
                 {!gallery && !error ? (
@@ -214,10 +473,18 @@ export function PlaceGallery({
                         ? "The link may have expired."
                         : "No photos here yet."}
                     </p>
-                    {imageError && (
+                    {imageError && photo && (
                       <Button
                         variant="secondary"
                         onClick={() => {
+                          renewed.current.delete(photo.id);
+                          loadedDisplayUrls.current.delete(photo.id);
+                          pendingDisplayRenewal.current.add(photo.id);
+                          setRenewingDisplayIds((current) =>
+                            current.includes(photo.id)
+                              ? current
+                              : [...current, photo.id],
+                          );
                           setImageError(false);
                           setRevision((value) => value + 1);
                         }}
@@ -234,6 +501,9 @@ export function PlaceGallery({
                 <button
                   className="gallery-arrow gallery-prev"
                   aria-label="Previous photo"
+                  onPointerEnter={() => warmPhoto(prevPhoto?.id)}
+                  onPointerDown={() => warmPhoto(prevPhoto?.id)}
+                  onFocus={() => warmPhoto(prevPhoto?.id)}
                   onClick={() => next(-1)}
                 >
                   <ChevronLeft />
@@ -241,6 +511,9 @@ export function PlaceGallery({
                 <button
                   className="gallery-arrow gallery-next"
                   aria-label="Next photo"
+                  onPointerEnter={() => warmPhoto(nextPhoto?.id)}
+                  onPointerDown={() => warmPhoto(nextPhoto?.id)}
+                  onFocus={() => warmPhoto(nextPhoto?.id)}
                   onClick={() => next(1)}
                 >
                   <ChevronRight />
@@ -249,7 +522,7 @@ export function PlaceGallery({
             )}
             {photo && (
               <div className="gallery-counter">
-                {Math.min(index, photos.length - 1) + 1} / {photos.length}
+                {activeIndex + 1} / {photos.length}
               </div>
             )}
           </div>
@@ -270,7 +543,7 @@ export function PlaceGallery({
             <DialogDescription className="muted text-sm">
               {albumStyle && `${countryName(place.country)} · `}
               {place.visitCount} visit{place.visitCount !== 1 ? "s" : ""} ·{" "}
-              {photos.length} photo{photos.length !== 1 ? "s" : ""}
+              {photoCount} photo{photoCount !== 1 ? "s" : ""}
             </DialogDescription>
             {demo && <span className="example-label">Example collection</span>}
             {error && (
@@ -329,13 +602,29 @@ export function PlaceGallery({
                   <button
                     key={item.id}
                     aria-label={`View photo ${i + 1}`}
-                    aria-pressed={i === index}
+                    aria-pressed={i === activeIndex}
+                    onPointerEnter={() => warmPhoto(item.id)}
+                    onPointerDown={() => warmPhoto(item.id)}
+                    onFocus={() => warmPhoto(item.id)}
                     onClick={() => {
                       setIndex(i);
                       setImageError(false);
                     }}
                   >
-                    <img src={item.thumbnailUrl} alt="" loading="lazy" />
+                    <img
+                      key={`${item.id}:${thumbRetries[item.id] ?? 0}`}
+                      src={item.thumbnailUrl}
+                      alt=""
+                      width={42}
+                      height={45}
+                      loading="lazy"
+                      decoding="async"
+                      fetchPriority="low"
+                      onLoad={() =>
+                        loadedThumbUrls.current.set(item.id, item.thumbnailUrl)
+                      }
+                      onError={() => handleThumbnailError(item.id)}
+                    />
                   </button>
                 ))}
               </div>

@@ -5,7 +5,7 @@ import { ArrowUpRight, MapPin } from "lucide-react";
 import type { GlobeDto } from "@/lib/types";
 import { countryName } from "@/lib/countries";
 import { GlobeStage } from "./globe-stage";
-import { PlaceGallery } from "./place-gallery";
+import { PlaceGallery } from "./lazy-gallery";
 
 const unchanged = () => {};
 

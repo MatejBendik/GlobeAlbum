@@ -10,6 +10,21 @@ import {
 import { LIMITS } from "../src/lib/limits";
 import { readBounded, inspectPhoto } from "../src/lib/image-validation";
 
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+
+const objectOperationSchema = z.object({
+  operation: z.enum(["head", "delete"]),
+  key: storedObjectKey,
+});
+
+const sourceRequestSchema = z.object({
+  key: quarantineObjectKey,
+  expectedBytes: z.number().int().positive().max(LIMITS.fileBytes),
+});
+
+let cachedControlAuth: { secret: string; digest: ArrayBuffer } | undefined;
+
 // Binding types are generated from wrangler.jsonc. This Worker only stores files.
 function reply(
   body: object,
@@ -22,14 +37,33 @@ function reply(
   });
 }
 
+function imageResponseHeaders(size: number): Record<string, string> {
+  return {
+    "Content-Type": "image/webp",
+    "Content-Length": String(size),
+    "Cache-Control": "private, no-store, max-age=0",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  };
+}
+
+async function expectedControlDigest(secret: string) {
+  if (cachedControlAuth?.secret === secret) return cachedControlAuth.digest;
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    textEncoder.encode(`Bearer ${secret}`),
+  );
+  cachedControlAuth = { secret, digest };
+  return digest;
+}
+
 async function hasControlAccess(request: Request, secret: string) {
-  const encoder = new TextEncoder();
   const [provided, expected] = await Promise.all([
     crypto.subtle.digest(
       "SHA-256",
-      encoder.encode(request.headers.get("authorization") ?? ""),
+      textEncoder.encode(request.headers.get("authorization") ?? ""),
     ),
-    crypto.subtle.digest("SHA-256", encoder.encode(`Bearer ${secret}`)),
+    expectedControlDigest(secret),
   ]);
   return crypto.subtle.timingSafeEqual(provided, expected);
 }
@@ -39,35 +73,40 @@ export default {
     const url = new URL(request.url);
     if (!env.IMAGE_WORKER_SECRET || env.IMAGE_WORKER_SECRET.length < 32)
       return reply({ error: "Worker is not configured." }, 503);
-    if (url.pathname === "/image" && request.method === "GET") {
-      const grant = await verifyMediaGrant(
-        url.searchParams.get("grant") ?? "",
-        env.IMAGE_WORKER_SECRET,
-      );
+    if (url.pathname === "/image") {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return reply({ error: "Method not allowed." }, 405, {
+          Allow: "GET, HEAD",
+        });
+      const token = url.searchParams.get("grant");
+      const grant = token
+        ? await verifyMediaGrant(token, env.IMAGE_WORKER_SECRET)
+        : null;
       if (!grant)
         return reply({ error: "Image link is invalid or expired." }, 403);
+      if (request.method === "HEAD") {
+        const image = await env.PHOTOS.head(grant.key);
+        if (!image) return reply({ error: "Image not found." }, 404);
+        return new Response(null, {
+          headers: imageResponseHeaders(image.size),
+        });
+      }
       const image = await env.PHOTOS.get(grant.key);
       if (!image) return reply({ error: "Image not found." }, 404);
       return new Response(image.body, {
-        headers: {
-          "Content-Type": "image/webp",
-          "Cache-Control": "private, no-store, max-age=0",
-          "X-Content-Type-Options": "nosniff",
-          "Referrer-Policy": "no-referrer",
-        },
+        headers: imageResponseHeaders(image.size),
       });
     }
     if (url.pathname === "/objects" && request.method === "POST") {
       if (!(await hasControlAccess(request, env.IMAGE_WORKER_SECRET)))
         return reply({ error: "Unauthorized" }, 401);
+      if (!request.body)
+        return reply({ error: "Invalid storage operation." }, 400);
       try {
-        const body = await readBounded(request.body!, 2048);
-        const input = z
-          .object({
-            operation: z.enum(["head", "delete"]),
-            key: storedObjectKey,
-          })
-          .parse(JSON.parse(new TextDecoder().decode(body)));
+        const body = await readBounded(request.body, 2048);
+        const input = objectOperationSchema.parse(
+          JSON.parse(textDecoder.decode(body)),
+        );
         if (input.operation === "delete") {
           await env.PHOTOS.delete(input.key);
           return reply({ deleted: true });
@@ -96,10 +135,11 @@ export default {
         return new Response(null, { status: 204, headers: cors });
       if (request.method !== "PUT")
         return reply({ error: "Method not allowed." }, 405, cors);
-      const grant = await verifyUploadGrant(
-        url.searchParams.get("grant") ?? "",
-        env.IMAGE_WORKER_SECRET,
-      );
+      const token = url.searchParams.get("grant");
+      const grant =
+        token && request.body
+          ? await verifyUploadGrant(token, env.IMAGE_WORKER_SECRET)
+          : null;
       if (!grant || !request.body)
         return reply(
           { error: "Upload link is invalid or expired." },
@@ -156,17 +196,12 @@ export default {
     if (url.pathname === "/source" && request.method === "POST") {
       if (!(await hasControlAccess(request, env.IMAGE_WORKER_SECRET)))
         return reply({ error: "Unauthorized" }, 401);
+      if (!request.body)
+        return reply({ error: "Invalid source request." }, 400);
       try {
-        const input = z
-          .object({
-            key: quarantineObjectKey,
-            expectedBytes: z.number().int().positive().max(LIMITS.fileBytes),
-          })
-          .parse(
-            JSON.parse(
-              new TextDecoder().decode(await readBounded(request.body!, 1024)),
-            ),
-          );
+        const input = sourceRequestSchema.parse(
+          JSON.parse(textDecoder.decode(await readBounded(request.body, 1024))),
+        );
         const source = await env.PHOTOS.get(input.key);
         if (!source || source.size !== input.expectedBytes)
           return reply(
@@ -189,6 +224,7 @@ export default {
     if (url.pathname === "/variant" && request.method === "PUT") {
       if (!(await hasControlAccess(request, env.IMAGE_WORKER_SECRET)))
         return reply({ error: "Unauthorized" }, 401);
+      if (!request.body) return reply({ error: "Invalid variant." }, 422);
       try {
         const key = mediaObjectKey.parse(request.headers.get("X-Object-Key"));
         const limit = key.startsWith("avatars/")
@@ -197,7 +233,7 @@ export default {
         const expected = Number(request.headers.get("content-length"));
         if (!Number.isInteger(expected) || expected <= 0 || expected > limit)
           return reply({ error: "Invalid variant size." }, 413);
-        const bytes = await readBounded(request.body!, limit);
+        const bytes = await readBounded(request.body, limit);
         if (bytes.length !== expected || inspectPhoto(bytes) !== "webp")
           return reply({ error: "Invalid variant." }, 422);
         await env.PHOTOS.put(key, bytes, {

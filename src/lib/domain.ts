@@ -1,4 +1,5 @@
 import "server-only";
+import { readGlobeRecord, type GlobeRecord } from "./public-globe-preview";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "./db";
@@ -45,6 +46,50 @@ export async function syncIdentity(user: {
   email: string;
   emailVerified: boolean;
 }) {
+  const [existing] = await getDb().$queryRaw<
+    {
+      deleted: boolean;
+      id: string | null;
+      name: string | null;
+      email: string | null;
+      emailVerified: boolean | null;
+      image: string | null;
+      createdAt: Date | null;
+      updatedAt: Date | null;
+    }[]
+  >`
+    SELECT
+      (d."userId" IS NOT NULL) AS "deleted",
+      u."id",
+      u."name",
+      u."email",
+      u."emailVerified",
+      u."image",
+      u."createdAt",
+      u."updatedAt"
+    FROM (SELECT ${user.id}::text AS "userId") target
+    LEFT JOIN "DeletedIdentity" d ON d."userId" = target."userId"
+    LEFT JOIN "User" u ON u."id" = target."userId"
+  `;
+  if (existing?.deleted) return null;
+  if (
+    existing?.id &&
+    existing.name === user.name &&
+    existing.email === user.email &&
+    existing.emailVerified === user.emailVerified &&
+    existing.createdAt &&
+    existing.updatedAt
+  ) {
+    return {
+      id: existing.id,
+      name: existing.name,
+      email: existing.email,
+      emailVerified: existing.emailVerified,
+      image: existing.image,
+      createdAt: existing.createdAt,
+      updatedAt: existing.updatedAt,
+    };
+  }
   return locked(async (tx) => {
     if (await tx.deletedIdentity.findUnique({ where: { userId: user.id } }))
       return null;
@@ -399,53 +444,30 @@ export async function selectCover(
 export async function readGlobe(
   options: { userId: string } | { username: string },
 ): Promise<GlobeDto | null> {
-  const where =
-    "userId" in options
-      ? { userId: options.userId }
-      : { username: options.username, published: true };
-  const globe = await getDb().globe.findFirst({
-    where,
-    include: {
-      places: {
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        include: {
-          visits: {
-            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-            select: {
-              id: true,
-              photos: {
-                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-                select: { id: true, status: true, thumbnailKey: true },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-  if (!globe) return null;
+  const globe = await readGlobeRecord(options);
+  return globe ? globeDto(globe, "userId" in options) : null;
+}
+
+export async function globeDto(
+  globe: GlobeRecord,
+  owner: boolean,
+): Promise<GlobeDto> {
+  const canSign = storageConfigured();
   const places = await Promise.all(
-    globe.places.map(async (place) => {
-      const photos = place.visits
-        .flatMap((visit) => visit.photos)
-        .filter((photo) => photo.status === "READY");
-      const cover =
-        photos.find((photo) => photo.id === place.coverPhotoId) ?? photos[0];
-      return {
-        id: place.id,
-        name: place.name,
-        country: place.countryOverride ?? place.sourceCountry,
-        latitude: place.latitude,
-        longitude: place.longitude,
-        visitCount: place.visits.length,
-        photoCount: photos.length,
-        coverPhotoId: cover?.id ?? null,
-        coverUrl:
-          cover && storageConfigured()
-            ? await photoUrl(cover.thumbnailKey)
-            : null,
-      };
-    }),
+    globe.places.map(async (place) => ({
+      id: place.id,
+      name: place.name,
+      country: place.country,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      visitCount: place.visitCount,
+      photoCount: place.photoCount,
+      coverPhotoId: place.coverPhotoId,
+      coverUrl:
+        place.coverThumbnailKey && canSign
+          ? await photoUrl(place.coverThumbnailKey)
+          : null,
+    })),
   );
   return {
     username: globe.username,
@@ -457,13 +479,7 @@ export async function readGlobe(
     countryCount: new Set(places.map((p) => p.country)).size,
     photoCount: places.reduce((n, p) => n + p.photoCount, 0),
     visitCount: places.reduce((n, p) => n + p.visitCount, 0),
-    ...("userId" in options
-      ? {
-          photoSlotsUsed: globe.places
-            .flatMap((p) => p.visits.flatMap((v) => v.photos))
-            .filter((p) => p.status !== "FAILED").length,
-        }
-      : {}),
+    ...(owner ? { photoSlotsUsed: globe.photoSlotsUsed } : {}),
   };
 }
 export async function readGallery(
@@ -480,64 +496,222 @@ export async function readEmbeddedGallery(
   return readGalleryForAccess(placeId, { username });
 }
 
+type RawGalleryPhoto = {
+  id: string;
+  caption: string;
+  thumbnailKey: string;
+  displayKey: string;
+  visitId?: string | null;
+};
+
+type RawPendingPhoto = {
+  id: string;
+  status: string;
+};
+
+type RawGalleryVisit = {
+  id: string;
+  startDate: string;
+  endDate: string;
+  photoCount: number;
+};
+
+type RawGalleryRow = {
+  owner: boolean;
+  photos: RawGalleryPhoto[] | string;
+  pendingPhotos: RawPendingPhoto[] | string | null;
+  visits: RawGalleryVisit[] | string | null;
+};
+
+function parseJsonArray<T>(value: T[] | string | null | undefined): T[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") return JSON.parse(value) as T[];
+  return [];
+}
+
 async function readGalleryForAccess(
   placeId: string,
   access: { userId?: string } | { username: string },
 ): Promise<GalleryDto> {
   const userId = "userId" in access ? access.userId : undefined;
-  const place = await getDb().place.findFirst({
-    where: {
-      id: placeId,
-      ...("username" in access
-        ? { globe: { username: access.username, published: true } }
-        : {
-            OR: [
-              { globe: { published: true } },
-              ...(userId ? [{ globe: { userId } }] : []),
-            ],
-          }),
-    },
-    include: {
-      globe: { select: { userId: true } },
-      visits: {
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        include: {
-          photos: {
-            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          },
-        },
-      },
-    },
-  });
-  if (!place) throw new AppError("Place not found.", 404, "NOT_FOUND");
-  const owner = place.globe.userId === userId;
+  const [row] =
+    "username" in access || !userId
+      ? await getDb().$queryRaw<RawGalleryRow[]>`
+          WITH target_place AS (
+            SELECT pl."id"
+            FROM "Place" pl
+            INNER JOIN "Globe" g ON g."id" = pl."globeId"
+            WHERE pl."id" = ${placeId}
+              AND g."published" = true
+              ${
+                "username" in access
+                  ? Prisma.sql`AND g."username" = ${access.username}`
+                  : Prisma.empty
+              }
+            LIMIT 1
+          )
+          SELECT
+            false AS "owner",
+            COALESCE(
+              (
+                SELECT json_agg(
+                  json_build_object(
+                    'id', ph."id",
+                    'caption', ph."caption",
+                    'thumbnailKey', ph."thumbnailKey",
+                    'displayKey', ph."displayKey"
+                  )
+                  ORDER BY
+                    v."createdAt" ASC,
+                    v."id" ASC,
+                    ph."createdAt" ASC,
+                    ph."id" ASC
+                )
+                FROM "Visit" v
+                INNER JOIN "Photo" ph
+                  ON ph."visitId" = v."id"
+                 AND ph."status" = 'READY'
+                WHERE v."placeId" = tp."id"
+              ),
+              '[]'::json
+            ) AS "photos",
+            NULL::json AS "pendingPhotos",
+            NULL::json AS "visits"
+          FROM target_place tp
+        `
+      : await getDb().$queryRaw<RawGalleryRow[]>`
+          WITH target_place AS (
+            SELECT pl."id", (g."userId" = ${userId}) AS "owner"
+            FROM "Place" pl
+            INNER JOIN "Globe" g ON g."id" = pl."globeId"
+            WHERE pl."id" = ${placeId}
+              AND (g."published" = true OR g."userId" = ${userId})
+            LIMIT 1
+          ),
+          place_visits AS (
+            SELECT
+              v."id",
+              v."createdAt",
+              CASE
+                WHEN tp."owner" AND v."startDate" IS NOT NULL
+                  THEN to_char(v."startDate", 'YYYY-MM-DD')
+                ELSE ''
+              END AS "startDate",
+              CASE
+                WHEN tp."owner" AND v."endDate" IS NOT NULL
+                  THEN to_char(v."endDate", 'YYYY-MM-DD')
+                ELSE ''
+              END AS "endDate",
+              tp."owner"
+            FROM target_place tp
+            INNER JOIN "Visit" v ON v."placeId" = tp."id"
+          ),
+          place_photos AS (
+            SELECT
+              ph."id",
+              ph."visitId",
+              ph."caption",
+              ph."status",
+              ph."thumbnailKey",
+              ph."displayKey",
+              ph."createdAt",
+              pv."createdAt" AS "visitCreatedAt"
+            FROM place_visits pv
+            INNER JOIN "Photo" ph
+              ON ph."visitId" = pv."id"
+             AND (pv."owner" OR ph."status" = 'READY')
+          ),
+          visit_photo_counts AS (
+            SELECT pp."visitId", COUNT(*)::int AS "photoCount"
+            FROM place_photos pp
+            WHERE pp."status" = 'READY'
+            GROUP BY pp."visitId"
+          )
+          SELECT
+            tp."owner",
+            COALESCE(
+              (
+                SELECT json_agg(
+                  json_build_object(
+                    'id', pp."id",
+                    'visitId', CASE WHEN tp."owner" THEN pp."visitId" ELSE NULL END,
+                    'caption', pp."caption",
+                    'thumbnailKey', pp."thumbnailKey",
+                    'displayKey', pp."displayKey"
+                  )
+                  ORDER BY
+                    pp."visitCreatedAt" ASC,
+                    pp."visitId" ASC,
+                    pp."createdAt" ASC,
+                    pp."id" ASC
+                )
+                FROM place_photos pp
+                WHERE pp."status" = 'READY'
+              ),
+              '[]'::json
+            ) AS "photos",
+            CASE
+              WHEN tp."owner" THEN COALESCE(
+                (
+                  SELECT json_agg(
+                    json_build_object('id', pp."id", 'status', pp."status")
+                    ORDER BY
+                      pp."visitCreatedAt" ASC,
+                      pp."visitId" ASC,
+                      pp."createdAt" ASC,
+                      pp."id" ASC
+                  )
+                  FROM place_photos pp
+                  WHERE pp."status" <> 'READY'
+                ),
+                '[]'::json
+              )
+              ELSE NULL
+            END AS "pendingPhotos",
+            CASE
+              WHEN tp."owner" THEN COALESCE(
+                (
+                  SELECT json_agg(
+                    json_build_object(
+                      'id', pv."id",
+                      'startDate', pv."startDate",
+                      'endDate', pv."endDate",
+                      'photoCount', COALESCE(vpc."photoCount", 0)
+                    )
+                    ORDER BY pv."createdAt" ASC, pv."id" ASC
+                  )
+                  FROM place_visits pv
+                  LEFT JOIN visit_photo_counts vpc ON vpc."visitId" = pv."id"
+                ),
+                '[]'::json
+              )
+              ELSE NULL
+            END AS "visits"
+          FROM target_place tp
+        `;
+  if (!row) throw new AppError("Place not found.", 404, "NOT_FOUND");
+  const owner = row.owner;
   const photos = await Promise.all(
-    place.visits
-      .flatMap((visit) => visit.photos)
-      .filter((photo) => photo.status === "READY")
-      .map(async (photo) => ({
+    parseJsonArray<RawGalleryPhoto>(row.photos).map(async (photo) => {
+      const [thumbnailUrl, displayUrl] = await Promise.all([
+        photoUrl(photo.thumbnailKey),
+        photoUrl(photo.displayKey),
+      ]);
+      return {
         id: photo.id,
         caption: photo.caption,
-        thumbnailUrl: await photoUrl(photo.thumbnailKey),
-        displayUrl: await photoUrl(photo.displayKey),
-        ...(owner ? { visitId: photo.visitId } : {}),
-      })),
+        thumbnailUrl,
+        displayUrl,
+        ...(owner && photo.visitId ? { visitId: photo.visitId } : {}),
+      };
+    }),
   );
   return {
     photos,
     ...(owner
       ? {
-          pendingPhotos: place.visits
-            .flatMap((visit) => visit.photos)
-            .filter((photo) => photo.status !== "READY")
-            .map((photo) => ({ id: photo.id, status: photo.status })),
-          visits: place.visits.map((visit) => ({
-            id: visit.id,
-            startDate: visit.startDate?.toISOString().slice(0, 10) ?? "",
-            endDate: visit.endDate?.toISOString().slice(0, 10) ?? "",
-            photoCount: visit.photos.filter((photo) => photo.status === "READY")
-              .length,
-          })),
+          pendingPhotos: parseJsonArray<RawPendingPhoto>(row.pendingPhotos),
+          visits: parseJsonArray<RawGalleryVisit>(row.visits),
         }
       : {}),
   };

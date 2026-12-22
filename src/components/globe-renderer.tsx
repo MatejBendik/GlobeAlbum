@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { useTheme } from "next-themes";
 import { MeshPhongMaterial } from "three";
+import type { GlobeWebGLConfig } from "./globe-stage";
 import type { GlobeStyle } from "@/lib/globe-style";
 import type { PlaceDto } from "@/lib/types";
 import { choosePostcards, postcardScale } from "@/lib/marker-layout";
@@ -56,6 +57,10 @@ export default function GlobeRenderer({
   reset,
   width,
   height,
+  rendererConfig,
+  onRendererMount,
+  initialCountries,
+  loadCountries,
   onFailure,
 }: {
   places: PlaceDto[];
@@ -69,6 +74,10 @@ export default function GlobeRenderer({
   reset: number;
   width: number;
   height: number;
+  rendererConfig?: GlobeWebGLConfig;
+  onRendererMount: () => void;
+  initialCountries?: Country[];
+  loadCountries: () => Promise<Country[]>;
   onFailure: () => void;
 }) {
   const { resolvedTheme, forcedTheme } = useTheme();
@@ -76,7 +85,7 @@ export default function GlobeRenderer({
   const palette = colors[globeStyle][dark ? "dark" : "light"];
   const showCountries = globeStyle !== "dotted";
   const classic = globeStyle === "orbit";
-  const [countries, setCountries] = useState<Country[]>([]);
+  const [countries, setCountries] = useState<Country[]>(initialCountries ?? []);
   const visited = useMemo(
     () => new Set(places.map((place) => place.country)),
     [places],
@@ -100,16 +109,16 @@ export default function GlobeRenderer({
   );
   useEffect(() => {
     if (!showCountries || countries.length) return;
-    const controller = new AbortController();
-    fetch("/atlas-countries.geojson", { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Atlas geometry unavailable");
-        return response.json();
+    let cancelled = false;
+    loadCountries()
+      .then((data) => {
+        if (!cancelled) setCountries(data);
       })
-      .then(setCountries)
       .catch(() => {});
-    return () => controller.abort();
-  }, [showCountries, countries.length]);
+    return () => {
+      cancelled = true;
+    };
+  }, [showCountries, countries.length, loadCountries]);
   // Perspective projection fits height; compensate for narrow portrait viewports.
   const cameraScale = Math.max(1, height / width);
   const featured = places.find((place) => place.coverUrl) ?? places[0];
@@ -163,13 +172,14 @@ export default function GlobeRenderer({
   useEffect(() => {
     const current = globe.current;
     if (!current) return;
+    onRendererMount();
     const renderer = current.renderer();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.domElement.addEventListener("webglcontextlost", onFailure);
     setReady(true);
     return () =>
       renderer.domElement.removeEventListener("webglcontextlost", onFailure);
-  }, [onFailure]);
+  }, [onFailure, onRendererMount]);
   useEffect(() => {
     if (!ready || !globe.current) return;
     if (active) globe.current.resumeAnimation();
@@ -356,7 +366,7 @@ export default function GlobeRenderer({
         paper.className = "marker-paper";
         const img = document.createElement("img");
         img.alt = "";
-        img.loading = "lazy";
+        img.decoding = "async";
         img.draggable = false;
         const label = document.createElement("span");
         label.className = "marker-label";
@@ -405,6 +415,8 @@ export default function GlobeRenderer({
     >
       <Globe
         ref={globe}
+        rendererConfig={rendererConfig}
+        enablePointerInteraction={classic}
         width={width}
         height={height}
         backgroundColor="rgba(0,0,0,0)"

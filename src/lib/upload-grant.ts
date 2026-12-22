@@ -32,14 +32,19 @@ function decode(value: string) {
     (c) => c.charCodeAt(0),
   );
 }
+// Keep only the current imported key. Grants and authorization decisions are never cached.
+let imported: { secret: string; key: CryptoKey } | undefined;
 async function key(secret: string) {
-  return crypto.subtle.importKey(
+  if (imported?.secret === secret) return imported.key;
+  const result = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],
   );
+  imported = { secret, key: result };
+  return result;
 }
 export async function signUploadGrant(grant: UploadGrant, secret: string) {
   return signCapability(schema.parse(grant), secret, "upload");

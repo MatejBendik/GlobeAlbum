@@ -30,13 +30,21 @@ import { globeStyleAction } from "@/app/actions";
 import type { GlobeStyle } from "@/lib/globe-style";
 import { LIMITS } from "@/lib/limits";
 import { Button } from "./ui/button";
-import { ShareGlobeDialog } from "./share-globe-dialog";
+import dynamic from "next/dynamic";
 import { GlobeStage } from "./globe-stage";
 import { GlobeStylePicker } from "./globe-style-picker";
-import { PlaceGallery } from "./place-gallery";
-import { AddPlaceDialog } from "./add-place-dialog";
+import { PlaceGallery } from "./lazy-gallery";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
 import { Item, ItemContent, ItemMedia } from "./ui/item";
+
+const ShareGlobeDialog = dynamic(
+  () => import("./share-globe-dialog").then((m) => m.ShareGlobeDialog),
+  { loading: () => null },
+);
+const AddPlaceDialog = dynamic(
+  () => import("./add-place-dialog").then((m) => m.AddPlaceDialog),
+  { loading: () => null },
+);
 
 export function Workspace({
   globe,
@@ -348,15 +356,17 @@ export function Workspace({
           onChanged={changed}
         />
       )}
-      <AddPlaceDialog
-        open={adding}
-        onOpenChange={setAdding}
-        remaining={Math.max(
-          0,
-          LIMITS.photos - (globe.photoSlotsUsed ?? globe.photoCount),
-        )}
-        onChanged={changed}
-      />
+      {adding && (
+        <AddPlaceDialog
+          open={adding}
+          onOpenChange={setAdding}
+          remaining={Math.max(
+            0,
+            LIMITS.photos - (globe.photoSlotsUsed ?? globe.photoCount),
+          )}
+          onChanged={changed}
+        />
+      )}
       {sharing && (
         <ShareGlobeDialog
           globe={globe}

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { auth, authConfigured } from "./auth-server";
 import { syncIdentity } from "./domain";
 import { AppError } from "./errors";
@@ -14,7 +15,7 @@ export function getAuth() {
   return auth;
 }
 
-export async function currentIdentity() {
+const loadCurrentIdentity = cache(async () => {
   if (!authConfigured()) return { user: null, deleted: false };
   const { data: session, error } = await getAuth().getSession();
   if (error)
@@ -29,9 +30,13 @@ export async function currentIdentity() {
     user: user && { ...user, avatarUrl: googleAvatarUrl(session.user.image) },
     deleted: user === null,
   };
+});
+
+export async function currentIdentity() {
+  return loadCurrentIdentity();
 }
 
-function googleAvatarUrl(value: string | null | undefined) {
+export function googleAvatarUrl(value: string | null | undefined) {
   if (!value) return null;
   try {
     const url = new URL(value);
