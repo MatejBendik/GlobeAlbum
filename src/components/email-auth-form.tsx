@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -27,6 +27,8 @@ function authErrorMessage(error: unknown) {
     return "An account with this email already exists. Try signing in.";
   if (code === "EMAIL_NOT_VERIFIED" || code === "email_not_confirmed")
     return "Verify your email before signing in.";
+  if (code === "TOO_MANY_REQUESTS" || code === "too_many_requests")
+    return "Too many attempts. Please wait a moment and try again.";
   return "Could not complete authentication. Please try again.";
 }
 
@@ -38,21 +40,37 @@ export function EmailAuthForm({
   enabled: boolean;
 }) {
   const signup = mode === "sign-up";
-  const schema = z.object({
-    name: signup
-      ? z.string().trim().min(1, "Enter your name.").max(60)
-      : z.string(),
-    email: z.email("Enter a valid email address.").max(254),
-    password: z
-      .string()
-      .min(
-        signup ? 8 : 1,
-        signup ? "Use at least 8 characters." : "Enter your password.",
-      )
-      .max(128, "Use at most 128 characters."),
-  });
+  const schema = useMemo(
+    () =>
+      z.object({
+        name: signup
+          ? z
+              .string()
+              .trim()
+              .min(1, "Enter your name.")
+              .max(60, "Use at most 60 characters.")
+          : z.string(),
+        email: z
+          .string()
+          .trim()
+          .pipe(
+            z
+              .email("Enter a valid email address.")
+              .max(254, "Use at most 254 characters."),
+          ),
+        password: z
+          .string()
+          .min(
+            signup ? 8 : 1,
+            signup ? "Use at least 8 characters." : "Enter your password.",
+          )
+          .max(128, "Use at most 128 characters."),
+      }),
+    [signup],
+  );
   const [error, setError] = useState("");
   const [verification, setVerification] = useState(false);
+  const [navigating, setNavigating] = useState(false);
   const {
     register,
     handleSubmit,
@@ -61,34 +79,54 @@ export function EmailAuthForm({
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", password: "" },
   });
-  const submit = handleSubmit(async (values) => {
-    setError("");
-    try {
-      const result = signup
-        ? await authClient.signUp.email(values)
-        : await authClient.signIn.email({
-            email: values.email,
-            password: values.password,
-          });
-      if (result.error) {
-        setError(authErrorMessage(result.error));
-        return;
+  const busy = isSubmitting || navigating;
+  const submit = handleSubmit(
+    async (values) => {
+      if (!enabled || navigating) return;
+      setError("");
+      setVerification(false);
+      try {
+        const result = signup
+          ? await authClient.signUp.email(values)
+          : await authClient.signIn.email({
+              email: values.email,
+              password: values.password,
+            });
+        if (result.error) {
+          setError(authErrorMessage(result.error));
+          return;
+        }
+        const session = await authClient.getSession();
+        if (session.error) {
+          setError(authErrorMessage(session.error));
+          return;
+        }
+        if (!session.data?.user) {
+          if (signup) {
+            setVerification(true);
+          } else {
+            setError(authErrorMessage(undefined));
+          }
+          return;
+        }
+        setNavigating(true);
+        // A full navigation reads the newly established server session.
+        window.location.assign("/studio");
+      } catch (err) {
+        setNavigating(false);
+        setError(authErrorMessage(err));
       }
-      const session = await authClient.getSession();
-      if (!session.data?.user) {
-        setVerification(true);
-        return;
-      }
-      // A full navigation reads the newly established server session.
-      window.location.assign("/studio");
-    } catch (error) {
-      setError(authErrorMessage(error));
-    }
-  });
+    },
+    () => {
+      setError("");
+      setVerification(false);
+    },
+  );
   return (
     <form
       onSubmit={submit}
       className="form-stack w-full max-w-sm text-left"
+      aria-busy={busy || undefined}
       noValidate
     >
       {signup && (
@@ -98,8 +136,10 @@ export function EmailAuthForm({
             id="auth-name"
             autoComplete="name"
             maxLength={60}
+            required
+            disabled={!enabled}
             {...register("name")}
-            aria-invalid={!!errors.name}
+            aria-invalid={errors.name ? true : undefined}
             aria-describedby={errors.name ? "auth-name-error" : undefined}
           />
           {errors.name && (
@@ -116,9 +156,12 @@ export function EmailAuthForm({
           type="email"
           autoComplete="email"
           autoCapitalize="none"
+          spellCheck={false}
           maxLength={254}
+          required
+          disabled={!enabled}
           {...register("email")}
-          aria-invalid={!!errors.email}
+          aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? "auth-email-error" : undefined}
         />
         {errors.email && (
@@ -134,8 +177,10 @@ export function EmailAuthForm({
           type="password"
           autoComplete={signup ? "new-password" : "current-password"}
           maxLength={128}
+          required
+          disabled={!enabled}
           {...register("password")}
-          aria-invalid={!!errors.password}
+          aria-invalid={errors.password ? true : undefined}
           aria-describedby={errors.password ? "auth-password-error" : undefined}
         />
         {errors.password && (
@@ -154,8 +199,13 @@ export function EmailAuthForm({
           Check your email to verify your account, then sign in.
         </p>
       )}
-      <Button type="submit" size="lg" disabled={!enabled || isSubmitting}>
-        {isSubmitting && <Loader2 className="animate-spin" />}
+      <Button
+        type="submit"
+        size="lg"
+        disabled={!enabled || busy}
+        aria-busy={busy || undefined}
+      >
+        {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
         {signup ? "Create account" : "Sign in with email"}
       </Button>
     </form>
