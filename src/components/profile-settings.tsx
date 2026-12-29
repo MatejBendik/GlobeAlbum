@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, Globe2, LockKeyhole, LogOut } from "lucide-react";
@@ -38,6 +38,8 @@ export function ProfileSettings({
   googleClientId: string;
 }) {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [name, setName] = useState(displayName);
   const [confirmation, setConfirmation] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -134,7 +136,7 @@ export function ProfileSettings({
               value={name}
               maxLength={60}
               required
-              disabled={pending}
+              disabled={!ready || pending}
               aria-describedby="settings-name-hint"
               onChange={(event) => {
                 setName(event.target.value);
@@ -180,7 +182,7 @@ export function ProfileSettings({
             </p>
           )}
           <div className="settings-save">
-            <Button type="submit" disabled={pending || !name.trim()}>
+            <Button type="submit" disabled={!ready || pending || !name.trim()}>
               {pending && operation === "save" ? "Saving…" : "Save profile"}
             </Button>
             <p role="status" className="settings-saved">
