@@ -122,7 +122,9 @@ export function PlaceGallery({
   const imageOrigin = demo ? null : crossOriginImageHost(place.coverUrl);
   if (imageOrigin) preconnect(imageOrigin);
 
-  const [gallery, setGallery] = useState<GalleryDto | null>(null),
+  const [gallery, setGallery] = useState<GalleryDto | null>(() =>
+      demo ? demoGallery(place.id) : null,
+    ),
     [index, setIndex] = useState(0),
     [error, setError] = useState(""),
     [imageError, setImageError] = useState(false),
@@ -141,7 +143,11 @@ export function PlaceGallery({
     [visitOpen, setVisitOpen] = useState(false),
     [editingVisit, setEditingVisit] = useState<VisitDto | undefined>(),
     [uploadVisit, setUploadVisit] = useState("");
-  const touch = useRef<number | null>(null),
+  const touch = useRef<{ id: number | null; x: number; y: number } | null>(
+      null,
+    ),
+    lastPlaceId = useRef(place.id),
+    activePhotoId = useRef<string | undefined>(undefined),
     renewed = useRef(new Set<string>()),
     renewedThumbs = useRef(new Set<string>()),
     pendingDisplayRenewal = useRef(new Set<string>()),
@@ -157,6 +163,22 @@ export function PlaceGallery({
   }, [onChanged]);
   useEffect(() => {
     const controller = new AbortController();
+    if (lastPlaceId.current !== place.id) {
+      lastPlaceId.current = place.id;
+      renewed.current.clear();
+      renewedThumbs.current.clear();
+      pendingDisplayRenewal.current.clear();
+      pendingThumbRenewal.current.clear();
+      loadedDisplayUrls.current.clear();
+      loadedThumbUrls.current.clear();
+      setIndex(0);
+      setImageError(false);
+      setDisplayCache({ mountedIds: [], loadedIds: [] });
+      setRenewingDisplayIds([]);
+      setDisplayRetries({});
+      setThumbRetries({});
+      if (!demo) setGallery(null);
+    }
     setError("");
     if (demo) {
       setGallery(demoGallery(place.id));
@@ -167,7 +189,21 @@ export function PlaceGallery({
       cache: "no-store",
     })
       .then(async (response) => {
-        const value = await response.json();
+        let value: unknown = null;
+        try {
+          value = await response.json();
+        } catch {
+          value = null;
+        }
+        if (controller.signal.aborted) return;
+        const message =
+          value &&
+          typeof value === "object" &&
+          "error" in value &&
+          typeof value.error === "string" &&
+          value.error
+            ? value.error
+            : "Could not load this place.";
         if (!response.ok) {
           if (response.status === 403 || response.status === 404) {
             loadedDisplayUrls.current.clear();
@@ -178,7 +214,15 @@ export function PlaceGallery({
             setRenewingDisplayIds([]);
             setGallery(null);
           }
-          throw new Error(value.error ?? "Could not load this place.");
+          throw new Error(message);
+        }
+        if (
+          !value ||
+          typeof value !== "object" ||
+          !("photos" in value) ||
+          !Array.isArray(value.photos)
+        ) {
+          throw new Error("Could not load this place.");
         }
         const nextGallery = value as GalleryDto;
         const validIds = new Set(nextGallery.photos.map((item) => item.id));
@@ -233,11 +277,20 @@ export function PlaceGallery({
         });
       })
       .catch((error) => {
-        if (error.name !== "AbortError") {
+        if (!controller.signal.aborted && error?.name !== "AbortError") {
+          const activeWasRenewing = Boolean(
+            activePhotoId.current &&
+            pendingDisplayRenewal.current.has(activePhotoId.current),
+          );
           pendingDisplayRenewal.current.clear();
           pendingThumbRenewal.current.clear();
           setRenewingDisplayIds([]);
-          setError(error.message);
+          if (activeWasRenewing) setImageError(true);
+          setError(
+            error instanceof Error && error.message
+              ? error.message
+              : "Could not load this place.",
+          );
         }
       });
     return () => controller.abort();
@@ -246,6 +299,9 @@ export function PlaceGallery({
   const photos = gallery?.photos ?? [];
   const activeIndex = photos.length ? Math.min(index, photos.length - 1) : 0;
   const photo = photos[activeIndex];
+  useEffect(() => {
+    activePhotoId.current = photo?.id;
+  }, [photo?.id]);
   const photoCount = gallery ? photos.length : place.photoCount;
   const activeRenewing = photo ? renewingDisplayIds.includes(photo.id) : false;
   const activeLoaded = photo
@@ -266,9 +322,10 @@ export function PlaceGallery({
 
   const next = useCallback(
     (direction: number) => {
+      if (photos.length <= 1) return;
       setImageError(false);
       setIndex((current) => {
-        const count = Math.max(photos.length, 1);
+        const count = photos.length;
         const clamped = Math.min(current, count - 1);
         return (clamped + direction + count) % count;
       });
@@ -299,6 +356,7 @@ export function PlaceGallery({
   );
 
   function handleDisplayLoad(item: PhotoDto) {
+    renewed.current.delete(item.id);
     loadedDisplayUrls.current.set(item.id, item.displayUrl);
     setDisplayCache((current) =>
       current.loadedIds.includes(item.id)
@@ -383,16 +441,32 @@ export function PlaceGallery({
                 : null;
           }}
           onCloseAutoFocus={(event) => {
-            if (galleryTrigger.current?.isConnected) {
+            const trigger = galleryTrigger.current;
+            if (
+              trigger?.isConnected &&
+              trigger.tabIndex >= 0 &&
+              !trigger.hasAttribute("disabled") &&
+              trigger.getAttribute("aria-disabled") !== "true"
+            ) {
               event.preventDefault();
-              galleryTrigger.current.focus({ preventScroll: true });
+              trigger.focus({ preventScroll: true });
             }
           }}
           onKeyDown={(event) => {
             if (
+              event.defaultPrevented ||
+              event.altKey ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey ||
+              photos.length <= 1 ||
+              (event.target instanceof Node &&
+                !event.currentTarget.contains(event.target)) ||
               event.target instanceof HTMLInputElement ||
               event.target instanceof HTMLTextAreaElement ||
-              event.target instanceof HTMLSelectElement
+              event.target instanceof HTMLSelectElement ||
+              (event.target instanceof HTMLElement &&
+                event.target.isContentEditable)
             )
               return;
             if (event.key === "ArrowRight") {
@@ -408,13 +482,38 @@ export function PlaceGallery({
           <div
             className="gallery-image"
             onTouchStart={(event) => {
-              touch.current = event.touches[0]?.clientX ?? null;
+              if (photos.length <= 1 || event.touches.length !== 1) {
+                touch.current = null;
+                return;
+              }
+              const point = event.touches[0];
+              touch.current = point
+                ? {
+                    id: point.identifier ?? null,
+                    x: point.clientX,
+                    y: point.clientY ?? 0,
+                  }
+                : null;
+            }}
+            onTouchMove={(event) => {
+              if (event.touches.length !== 1) touch.current = null;
             }}
             onTouchEnd={(event) => {
-              const end = event.changedTouches[0];
-              if (touch.current !== null && end) {
-                const delta = end.clientX - touch.current;
-                if (Math.abs(delta) > 50) next(delta < 0 ? 1 : -1);
+              const start = touch.current;
+              if (start !== null && photos.length > 1) {
+                const end = Array.from(event.changedTouches).find(
+                  (item) => start.id === null || item.identifier === start.id,
+                );
+                if (end) {
+                  const deltaX = end.clientX - start.x;
+                  const deltaY = (end.clientY ?? 0) - start.y;
+                  if (
+                    Math.abs(deltaX) > 50 &&
+                    Math.abs(deltaX) > Math.abs(deltaY)
+                  ) {
+                    next(deltaX < 0 ? 1 : -1);
+                  }
+                }
               }
               touch.current = null;
             }}
@@ -436,6 +535,16 @@ export function PlaceGallery({
                   return (
                     <img
                       key={`${item.id}:${displayRetries[item.id] ?? 0}`}
+                      ref={(node) => {
+                        if (
+                          node &&
+                          node.complete &&
+                          node.naturalWidth > 0 &&
+                          !loadedDisplayUrls.current.has(item.id)
+                        ) {
+                          handleDisplayLoad(item);
+                        }
+                      }}
                       src={item.displayUrl}
                       alt={
                         isActive
@@ -459,10 +568,29 @@ export function PlaceGallery({
             ) : (
               <div className="gallery-empty">
                 {!gallery && !error ? (
-                  <Loader2 className="animate-spin" size={24} />
+                  <div role="status" aria-live="polite">
+                    <Loader2
+                      className="animate-spin"
+                      size={24}
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">Loading gallery</span>
+                  </div>
+                ) : !gallery && error ? (
+                  <>
+                    <ImagePlus size={36} strokeWidth={1} aria-hidden="true" />
+                    <h3>Could not load this gallery.</h3>
+                    <p>Please try again in a moment.</p>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setRevision((value) => value + 1)}
+                    >
+                      Try again
+                    </Button>
+                  </>
                 ) : (
                   <>
-                    <ImagePlus size={36} strokeWidth={1} />
+                    <ImagePlus size={36} strokeWidth={1} aria-hidden="true" />
                     <h3>
                       {imageError
                         ? "This photo could not load."
@@ -470,15 +598,25 @@ export function PlaceGallery({
                     </h3>
                     <p>
                       {imageError
-                        ? "The link may have expired."
+                        ? demo
+                          ? "Please try loading it again."
+                          : "The link may have expired."
                         : "No photos here yet."}
                     </p>
                     {imageError && photo && (
                       <Button
                         variant="secondary"
                         onClick={() => {
-                          renewed.current.delete(photo.id);
                           loadedDisplayUrls.current.delete(photo.id);
+                          if (demo) {
+                            setDisplayRetries((current) => ({
+                              ...current,
+                              [photo.id]: (current[photo.id] ?? 0) + 1,
+                            }));
+                            setImageError(false);
+                            return;
+                          }
+                          renewed.current.add(photo.id);
                           pendingDisplayRenewal.current.add(photo.id);
                           setRenewingDisplayIds((current) =>
                             current.includes(photo.id)
@@ -499,6 +637,7 @@ export function PlaceGallery({
             {photos.length > 1 && (
               <>
                 <button
+                  type="button"
                   className="gallery-arrow gallery-prev"
                   aria-label="Previous photo"
                   onPointerEnter={() => warmPhoto(prevPhoto?.id)}
@@ -506,9 +645,10 @@ export function PlaceGallery({
                   onFocus={() => warmPhoto(prevPhoto?.id)}
                   onClick={() => next(-1)}
                 >
-                  <ChevronLeft />
+                  <ChevronLeft aria-hidden="true" />
                 </button>
                 <button
+                  type="button"
                   className="gallery-arrow gallery-next"
                   aria-label="Next photo"
                   onPointerEnter={() => warmPhoto(nextPhoto?.id)}
@@ -516,20 +656,29 @@ export function PlaceGallery({
                   onFocus={() => warmPhoto(nextPhoto?.id)}
                   onClick={() => next(1)}
                 >
-                  <ChevronRight />
+                  <ChevronRight aria-hidden="true" />
                 </button>
               </>
             )}
             {photo && (
-              <div className="gallery-counter">
-                {activeIndex + 1} / {photos.length}
+              <div
+                className="gallery-counter"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                <span className="sr-only">Photo </span>
+                {activeIndex + 1}
+                <span aria-hidden="true"> / </span>
+                <span className="sr-only"> of </span>
+                {photos.length}
               </div>
             )}
           </div>
           <aside className="gallery-details">
             {!albumStyle && (
               <span className="eyebrow">
-                <MapPin size={13} />
+                <MapPin size={13} aria-hidden="true" />
                 {countryName(place.country)}
               </span>
             )}
@@ -558,9 +707,9 @@ export function PlaceGallery({
                   photo={photo}
                   onChanged={changed}
                 />
-              ) : (
+              ) : photo.caption ? (
                 <p className="photo-caption">{photo.caption}</p>
-              ))}
+              ) : null)}
             {photo && owner && (
               <div className="photo-actions">
                 <Button
@@ -573,6 +722,7 @@ export function PlaceGallery({
                   }}
                 >
                   <Star
+                    aria-hidden="true"
                     fill={
                       place.coverPhotoId === photo.id ? "currentColor" : "none"
                     }
@@ -588,7 +738,7 @@ export function PlaceGallery({
                       size="icon"
                       aria-label="Delete photo"
                     >
-                      <Trash2 />
+                      <Trash2 aria-hidden="true" />
                     </Button>
                   }
                   onConfirm={() => deletePhotoAction(photo.id)}
@@ -597,16 +747,22 @@ export function PlaceGallery({
               </div>
             )}
             {photos.length > 1 && (
-              <div className="gallery-thumbnails">
+              <div
+                className="gallery-thumbnails"
+                role="group"
+                aria-label="Gallery photos"
+              >
                 {photos.map((item, i) => (
                   <button
                     key={item.id}
-                    aria-label={`View photo ${i + 1}`}
+                    type="button"
+                    aria-label={`View photo ${i + 1} of ${photos.length}`}
                     aria-pressed={i === activeIndex}
                     onPointerEnter={() => warmPhoto(item.id)}
                     onPointerDown={() => warmPhoto(item.id)}
                     onFocus={() => warmPhoto(item.id)}
                     onClick={() => {
+                      if (i === activeIndex) return;
                       setIndex(i);
                       setImageError(false);
                     }}
@@ -620,9 +776,10 @@ export function PlaceGallery({
                       loading="lazy"
                       decoding="async"
                       fetchPriority="low"
-                      onLoad={() =>
-                        loadedThumbUrls.current.set(item.id, item.thumbnailUrl)
-                      }
+                      onLoad={() => {
+                        renewedThumbs.current.delete(item.id);
+                        loadedThumbUrls.current.set(item.id, item.thumbnailUrl);
+                      }}
                       onError={() => handleThumbnailError(item.id)}
                     />
                   </button>
@@ -681,6 +838,7 @@ export function PlaceGallery({
                 {gallery.visits.map((visit, i) => (
                   <div className="visit-row" key={visit.id}>
                     <button
+                      type="button"
                       onClick={() => {
                         setEditingVisit(visit);
                         setVisitOpen(true);
