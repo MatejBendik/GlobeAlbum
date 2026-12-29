@@ -1134,11 +1134,11 @@ test("finds city coordinates automatically and accepts one optional visit date",
   ).toBe(1);
 });
 
-test("waits for the address form to become interactive before accepting a name", async ({
-  page,
-  context,
-}) => {
-  await account(context);
+async function beforeHydration(
+  page: Page,
+  routePath: string,
+  check: () => Promise<void>,
+) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -1150,12 +1150,42 @@ test("waits for the address form to become interactive before accepting a name",
     } catch {}
   });
   try {
-    await page.goto("/onboarding", { waitUntil: "commit" });
-    await expect(page.getByLabel("What should we call you?")).toBeVisible();
-    await expect(page.getByLabel("What should we call you?")).toBeDisabled();
+    await page.goto(routePath, { waitUntil: "commit" });
+    await check();
   } finally {
     release();
   }
+}
+
+test("prevents profile edits until the form can capture the new name", async ({
+  page,
+  context,
+}) => {
+  await account(context, true);
+  const name = page.getByLabel("Display name", { exact: true });
+  const save = page.getByRole("button", { name: "Save profile" });
+  await beforeHydration(page, "/settings", async () => {
+    await expect(name).toBeDisabled();
+    await expect(save).toBeDisabled();
+  });
+  await name.fill("Jamie Travels");
+  await save.click();
+  await expect(page.locator(".settings-identity-name")).toHaveText(
+    "Jamie Travels",
+  );
+  await page.reload();
+  await expect(name).toHaveValue("Jamie Travels");
+});
+
+test("waits for the address form to become interactive before accepting a name", async ({
+  page,
+  context,
+}) => {
+  await account(context);
+  await beforeHydration(page, "/onboarding", async () => {
+    await expect(page.getByLabel("What should we call you?")).toBeVisible();
+    await expect(page.getByLabel("What should we call you?")).toBeDisabled();
+  });
   await page.getByLabel("What should we call you?").fill("Matej Bendík");
   await expect(page.getByLabel("Your globe address")).toHaveValue(
     /^matej-bendik(?:-\d+)?$/,
