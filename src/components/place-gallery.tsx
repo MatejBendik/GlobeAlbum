@@ -424,7 +424,7 @@ export function PlaceGallery({
       <Dialog
         open
         onOpenChange={(open) => {
-          if (!open && !uploadBusy) onClose();
+          if (!open && !uploadOpen && !visitOpen && !uploadBusy) onClose();
         }}
       >
         <DialogContent
@@ -433,6 +433,14 @@ export function PlaceGallery({
               ? "gallery-dialog album-dialog album-gallery"
               : "gallery-dialog"
           }
+          onEscapeKeyDown={(event) => {
+            // Escape can arrive before the child dialog registers its layer.
+            if (uploadOpen || visitOpen) {
+              event.preventDefault();
+              if (uploadOpen && !uploadBusy) setUploadOpen(false);
+              if (visitOpen) setVisitOpen(false);
+            }
+          }}
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             galleryTrigger.current =
