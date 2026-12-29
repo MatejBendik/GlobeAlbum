@@ -1,6 +1,7 @@
+import { AlbumPrint } from "@/components/album-print";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Globe2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { authConfigured, currentIdentity } from "@/lib/auth";
 import { PageHeader } from "@/components/page-header";
 import { AuthLegalNotice } from "@/components/auth-legal-notice";
@@ -18,7 +19,7 @@ export default async function SignInPage({
   if (user) redirect("/studio");
   const { error } = await searchParams;
   return (
-    <main className="auth-page">
+    <main className="auth-page account-page">
       <PageHeader>
         <Button asChild variant="ghost">
           <Link href="/">
@@ -26,21 +27,10 @@ export default async function SignInPage({
           </Link>
         </Button>
       </PageHeader>
+      <AlbumPrint placeId="venice" />
       <section className="auth-content">
-        <div className="auth-orbit">
-          <Globe2 size={38} strokeWidth={0.9} />
-        </div>
-        <span className="eyebrow">A LITTLE WORLD OF YOUR OWN</span>
-        <h1>
-          Your next chapter
-          <br />
-          starts here.
-        </h1>
-        <p>
-          Sign in to create your personal globe.
-          <br />
-          Your memories start private.
-        </p>
+        <h1>Sign in</h1>
+        <p>Your globe stays private until you publish it.</p>
         <OAuthNotice error={deleted ? "account_deleted" : error} />
         <AuthLegalNotice />
         <SignInButton
