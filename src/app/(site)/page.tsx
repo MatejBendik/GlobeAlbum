@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowDown, ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { navigationViewer } from "@/lib/navigation-viewer";
 import { PageHeader } from "@/components/page-header";
@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 };
 
 const createGlobeLabel = "Create your globe";
-const coastPhoto = demoGallery("cinque-terre").photos[0];
 
 export default async function HomePage() {
   const viewer = await navigationViewer();
@@ -45,17 +44,17 @@ export default async function HomePage() {
       <section className="home-hero" aria-labelledby="landing-heading">
         <div className="hero-content landing-width">
           <div className="hero-copy">
+            <div className="atlas-kicker">
+              <Compass size={18} aria-hidden="true" /> Your travel album
+            </div>
             <h1 id="landing-heading">
-              A map of the
-              <br />
-              places you
-              <br />
-              remember.
+              A map of the <br />
+              places you <br />
+              <em>remember.</em>
             </h1>
             <p>
-              Pin the places you’ve been, add the photos you took there, and
-              bring your travels together on a globe you can explore and share.{" "}
-              <strong className="block">GlobeAlbum is free to use.</strong>
+              Pin your favorite places, add your photos, and share a globe that
+              friends can spin and explore.
             </p>
           </div>
           <HeroGlobe />
@@ -65,9 +64,7 @@ export default async function HomePage() {
                 {globeLabel} <ArrowUpRight />
               </Link>
             </Button>
-            {!viewer && (
-              <small>Sign in to start. Private until you publish.</small>
-            )}
+            {!viewer && <small>Free to use. Private until you publish.</small>}
           </div>
         </div>
       </section>
@@ -76,54 +73,65 @@ export default async function HomePage() {
         className="home-story landing-width"
         aria-labelledby="home-story-heading"
       >
-        <figure className="story-photo">
-          <img
-            src={coastPhoto.displayUrl}
-            srcSet={`${coastPhoto.thumbnailUrl} 320w, ${coastPhoto.displayUrl} 1254w`}
-            sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1280px) 48vw, 560px"
-            alt="A smiling traveler above the colorful houses of Cinque Terre"
-            width={900}
-            height={680}
-            loading="lazy"
-            decoding="async"
-          />
-          <figcaption>
-            <Link href="/demo?place=cinque-terre">
-              <MapPin size={16} aria-hidden="true" />
-              <span>
-                <strong>Cinque Terre, Italy</strong> From the example album
-              </span>
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </Link>
-          </figcaption>
-        </figure>
-
-        <div className="story-copy">
-          <h2 id="home-story-heading">Every photo has a place.</h2>
-          <dl className="story-steps">
-            <div>
-              <dt>Start with somewhere you’ve been.</dt>
-              <dd>
-                Find a city or mark a spot on the map. Add a new visit when you
-                go back.
-              </dd>
-            </div>
-            <div>
-              <dt>Give the place its own album.</dt>
-              <dd>
-                Add photos and captions. The postcard on your globe opens the
-                gallery for that place.
-              </dd>
-            </div>
-            <div>
-              <dt>Share it when you’re ready.</dt>
-              <dd>
-                Publish your globe to share a link. You can make it private
-                again at any time.
-              </dd>
-            </div>
-          </dl>
+        <div className="story-intro">
+          <h2 id="home-story-heading">
+            Every photo has <em>a place.</em>
+          </h2>
+          <Link className="story-link" href="/demo">
+            Explore the sample album{" "}
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
         </div>
+        <ul className="story-roll">
+          {demoGlobe.places.map(({ id, name }, index) => {
+            const photo = demoGallery(id).photos[0];
+            return (
+              <li key={id}>
+                <Link href={`/demo?place=${id}`}>
+                  <span className="story-print">
+                    <img
+                      src={photo.thumbnailUrl}
+                      srcSet={`${photo.thumbnailUrl} 320w, ${photo.displayUrl} 1254w`}
+                      sizes="(max-width: 760px) 30vw, (max-width: 1280px) 15vw, 190px"
+                      width={320}
+                      height={400}
+                      loading="lazy"
+                      decoding="async"
+                      alt=""
+                    />
+                  </span>
+                  <span className="story-location">
+                    <span aria-hidden="true">0{index + 1}</span>
+                    {name}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <dl className="story-steps">
+          <div>
+            <dt>Drop a pin</dt>
+            <dd>
+              Search for a city or mark it on the map. Add a visit each time you
+              return.
+            </dd>
+          </div>
+          <div>
+            <dt>Fill your album</dt>
+            <dd>
+              Choose a cover photo for each place. Open its postcard to see
+              every visit in one gallery.
+            </dd>
+          </div>
+          <div>
+            <dt>Send a link</dt>
+            <dd>
+              Publish your globe when you’re ready to share it. You can make it
+              private again at any time.
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section
@@ -133,7 +141,9 @@ export default async function HomePage() {
       >
         <div className="landing-width home-embed-content">
           <div className="home-embed-copy">
-            <h2 id="home-embed-heading">Put your globe on your own site.</h2>
+            <h2 id="home-embed-heading">
+              Your globe, <em>on your site.</em>
+            </h2>
             <p>
               Paste the embed code for your published globe into a blog, travel
               journal, or portfolio. Readers can spin it and open galleries
@@ -153,6 +163,17 @@ export default async function HomePage() {
             />
           </figure>
         </div>
+      </section>
+      <section className="landing-end landing-width">
+        <h2>
+          Where did it <em>begin?</em>
+        </h2>
+        <Button asChild size="lg" className="landing-primary">
+          <Link href={globeHref}>
+            {viewer ? "Back to your globe" : "Start your album"}{" "}
+            <ArrowUpRight />
+          </Link>
+        </Button>
       </section>
     </main>
   );

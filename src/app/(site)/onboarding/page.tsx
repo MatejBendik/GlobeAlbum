@@ -1,3 +1,4 @@
+import { AlbumPrint } from "@/components/album-print";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -11,16 +12,12 @@ export default async function OnboardingPage() {
   if (await getDb().globe.findUnique({ where: { userId: user.id } }))
     redirect("/studio");
   return (
-    <main className="auth-page">
+    <main className="auth-page account-page">
       <PageHeader viewer={toNavigationViewer(user)} />
+      <AlbumPrint placeId="cinque-terre" />
       <section className="onboarding-content">
-        <span className="eyebrow">MAKE YOURSELF AT HOME</span>
-        <h1>
-          A name for
-          <br />
-          your corner of the world.
-        </h1>
-        <p>Choose your name. We will create your globe link.</p>
+        <h1>Your display name</h1>
+        <p>Your name can change later. Your profile link is permanent.</p>
         <OnboardingForm baseUrl={process.env.APP_ORIGIN || ""} />
       </section>
     </main>

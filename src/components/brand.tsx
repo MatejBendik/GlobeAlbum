@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { Globe2 } from "lucide-react";
-import { cn } from "@/lib/utils";
-export function Brand({ dark = false }: { dark?: boolean }) {
+import { Globe } from "lucide-react";
+
+export function Brand() {
   return (
-    <Link
-      href="/"
-      className={cn("brand", dark && "brand-dark")}
-      aria-label="GlobeAlbum home"
-    >
+    <Link href="/" className="brand" aria-label="GlobeAlbum home">
       <span className="brand-symbol">
-        <Globe2 size={22} strokeWidth={1.4} />
+        <Globe size={22} strokeWidth={1.4} />
       </span>
       GlobeAlbum
     </Link>

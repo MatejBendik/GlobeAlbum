@@ -1,44 +1,3 @@
-/* Shared by the public landing page and the album workspace. */
-:root {
-  --album-paper: #f9f9f3;
-  --album-surface: #fffef9;
-  --album-ink: #1b2c25;
-  --album-muted: #52635a;
-  --album-line: #d7ded2;
-  --album-chart: #e7eee4;
-  --album-grid: #48665916;
-  --album-accent: #e3ee9c;
-  --album-accent-ink: #253327;
-  --album-focus: #427857;
-  --album-danger: #a53438;
-}
-
-:root[data-theme="dark"] {
-  --album-paper: #151d1a;
-  --album-surface: #1b2620;
-  --album-ink: #eef4e9;
-  --album-muted: #bac8bf;
-  --album-line: #3a4b41;
-  --album-chart: #24352e;
-  --album-grid: #adcebb1f;
-  --album-focus: #c9e69e;
-  --album-danger: #ffabae;
-}
-
-:is(.workspace, .settings-page, .album-dialog) {
-  --page: var(--album-paper);
-  --surface: var(--album-surface);
-  --surface-soft: var(--album-chart);
-  --text: var(--album-ink);
-  --text-soft: var(--album-muted);
-  --muted: var(--album-muted);
-  --line: var(--album-line);
-  --control: var(--album-surface);
-  --primary: var(--album-accent);
-  --primary-end: var(--album-accent);
-  --on-primary: var(--album-accent-ink);
-}
-
 :is(.workspace, .settings-page, .album-dialog) .fancy-button {
   background: var(--album-accent);
   color: var(--album-accent-ink);
@@ -61,13 +20,6 @@
 
 :is(.workspace, .settings-page) .site-header {
   background: var(--album-paper);
-}
-
-:is(.workspace, .settings-page) .brand-symbol {
-  border-radius: 50%;
-  border-color: transparent;
-  background: var(--album-chart);
-  box-shadow: none;
 }
 
 :is(.workspace, .settings-page, .album-dialog) ::selection {
@@ -167,10 +119,16 @@
   min-height: 0;
   background-color: var(--album-chart);
   background-image:
-    linear-gradient(var(--album-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--album-grid) 1px, transparent 1px);
+    radial-gradient(var(--album-grid) 1px, transparent 1.3px),
+    radial-gradient(
+      ellipse at center,
+      var(--album-surface),
+      var(--album-chart) 76%
+    );
   background-position: center;
-  background-size: 48px 48px;
+  background-size:
+    18px 18px,
+    cover;
 }
 
 .workspace .globe-glow,
@@ -184,9 +142,7 @@
   width: fit-content;
   max-width: min(390px, calc(100% - 222px));
   padding: 15px 18px;
-  border: 1px solid var(--album-line);
-  border-radius: 12px;
-  background: var(--album-paper);
+  background: color-mix(in srgb, var(--album-paper) 92%, transparent);
 }
 
 .workspace .collection-heading {
@@ -195,9 +151,7 @@
 }
 
 .workspace .collection-summary h1 {
-  font:
-    690 30px / 1.12 var(--album-display),
-    var(--font-sans);
+  font: 400 30px / 1.12 var(--font-display);
   letter-spacing: -0.035em;
 }
 
@@ -272,9 +226,7 @@
 }
 
 .workspace .places-panel-top h2 {
-  font:
-    680 24px / 1.15 var(--album-display),
-    var(--font-sans);
+  font: 400 24px / 1.15 var(--font-display);
   letter-spacing: -0.025em;
 }
 
@@ -375,9 +327,7 @@
 
 .settings-page .settings-heading h1 {
   margin: 0 0 8px;
-  font:
-    710 44px / 1.03 var(--album-display),
-    var(--font-sans);
+  font: 400 44px / 1.03 var(--font-display);
   letter-spacing: -0.035em;
 }
 
@@ -406,9 +356,7 @@
 }
 
 .settings-page .settings-identity-name {
-  font:
-    690 25px / 1.15 var(--album-display),
-    var(--font-sans);
+  font: 400 25px / 1.15 var(--font-display);
   letter-spacing: -0.02em;
 }
 
@@ -577,9 +525,7 @@
 
 .album-dialog .dialog-title {
   color: var(--album-ink);
-  font:
-    710 31px / 1.07 var(--album-display),
-    var(--font-sans);
+  font: 400 31px / 1.07 var(--font-display);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
@@ -591,8 +537,8 @@
 }
 
 .album-dialog.album-gallery .gallery-title {
-  font-family: var(--album-display), var(--font-sans);
-  font-weight: 680;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 .album-dialog.album-gallery .gallery-details {
@@ -1130,5 +1076,58 @@
   .workspace .places-panel .place-list {
     flex: none;
     overflow: visible;
+  }
+}
+
+.account-page .album-print {
+  display: none;
+}
+.account-page .auth-content {
+  padding: 24px 20px 48px;
+}
+.account-page .auth-content a {
+  color: var(--album-focus);
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.account-page .fancy-button {
+  border: 0;
+  box-shadow: none;
+  border-radius: 8px;
+}
+.account-page .onboarding-content {
+  align-self: center;
+}
+@media (min-width: 900px) {
+  .account-page {
+    display: grid;
+    grid-template-columns: 48% 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .account-page .site-header {
+    grid-column: 1/-1;
+  }
+  .account-page .album-print {
+    display: block;
+    position: relative;
+    margin: 24px 0 24px 24px;
+    isolation: isolate;
+    background: var(--album-chart);
+  }
+  .album-print img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -1;
+  }
+  .album-print figcaption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 100px 36px 36px;
+    background: linear-gradient(transparent, #120f0bbb);
+    color: white;
+    font: 400 clamp(30px, 3vw, 54px)/1.1 var(--font-display);
+    letter-spacing: -0.04em;
   }
 }

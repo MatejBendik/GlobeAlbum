@@ -1,3 +1,4 @@
+import { AlbumPrint } from "@/components/album-print";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -18,7 +19,7 @@ export default async function SignUpPage({
   if (user) redirect("/studio");
   const { error } = await searchParams;
   return (
-    <main className="auth-page">
+    <main className="auth-page account-page">
       <PageHeader>
         <Button asChild variant="ghost">
           <Link href="/">
@@ -26,9 +27,9 @@ export default async function SignUpPage({
           </Link>
         </Button>
       </PageHeader>
+      <AlbumPrint placeId="kyoto" />
       <section className="auth-content">
-        <span className="eyebrow">YOUR MEMORIES, YOUR WORLD</span>
-        <h1>Create your account.</h1>
+        <h1>Create your account</h1>
         <p>
           Your globe starts private. Choose its public name after signing up.
         </p>

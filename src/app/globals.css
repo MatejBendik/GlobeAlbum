@@ -10,41 +10,57 @@
 }
 
 :root {
-  color-scheme: light;
+  --album-paper: #faf7ef;
+  --album-surface: #ffffff;
+  --album-ink: #232520;
+  --album-muted: #635f56;
+  --album-line: #ddd7ca;
+  --album-chart: #efeade;
+  --album-grid: #755e4114;
+  --album-accent: #b8441e;
+  --album-accent-ink: #ffffff;
+  --album-focus: #a23b19;
+  --album-danger: #a53438;
+}
+
+:root[data-theme="dark"] {
+  --album-paper: #191918;
+  --album-surface: #1b2023;
+  --album-ink: #faf5e9;
+  --album-muted: #cbc6bb;
+  --album-line: #48453e;
+  --album-chart: #292a28;
+  --album-grid: #ead9be16;
+  --album-focus: #ffab7b;
+  --album-accent: #ffab7b;
+  --album-accent-ink: #261910;
+  --album-danger: #ffabae;
+}
+
+:root {
+  --font-display: Georgia, "Times New Roman", serif;
   --site-header-height: 76px;
-  --page: #fafaf8;
-  --surface: #fff;
-  --surface-soft: #f0f1eb;
-  --text: #252924;
-  --text-soft: #5c645c;
-  --muted: #7c857c;
-  --line: #e0e3da;
-  --canvas: #f5f5ef;
-  --canvas-mid: #fff;
-  --canvas-edge: #e9ece2;
-  --control: #ffffffeb;
-  --primary: #353c35;
-  --primary-end: #222922;
-  --on-primary: #fff;
-  --highlight: #ffffff70;
+  --page: var(--album-paper);
+  --surface: var(--album-surface);
+  --surface-soft: var(--album-chart);
+  --text: var(--album-ink);
+  --text-soft: var(--album-muted);
+  --muted: var(--album-muted);
+  --line: var(--album-line);
+  --primary: var(--album-accent);
+  --primary-end: var(--album-accent);
+  --on-primary: var(--album-accent-ink);
+  --canvas: var(--album-paper);
+  --canvas-mid: var(--album-surface);
+  --canvas-edge: var(--album-chart);
+  --control: color-mix(in srgb, var(--surface) 94%, transparent);
+  --highlight: #ffffff35;
+}
+:root {
+  color-scheme: light;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #111416;
-  --surface: #1b2023;
-  --surface-soft: #252c2f;
-  --text: #eef0e8;
-  --text-soft: #c1c9c1;
-  --muted: #94a197;
-  --line: #343e3d;
-  --canvas: #101418;
-  --canvas-mid: #202a2e;
-  --canvas-edge: #0d1115;
-  --control: #242d30eb;
-  --primary: #f0f2e8;
-  --primary-end: #d4dccf;
-  --on-primary: #222922;
-  --highlight: #ffffff0d;
 }
 * {
   box-sizing: border-box;
@@ -53,7 +69,7 @@ body {
   margin: 0;
   background: var(--surface);
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--album-display), var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -81,7 +97,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid #848f9e;
+  outline: 2px solid var(--album-focus);
   outline-offset: 3px;
 }
 .muted {
@@ -100,31 +116,20 @@ select:focus-visible {
   display: inline-flex;
   gap: 9px;
   align-items: center;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.8px;
+  font: bold 22px/1 var(--font-display);
+  color: var(--text);
+  letter-spacing: -0.05em;
   white-space: nowrap;
 }
 .brand-symbol {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: linear-gradient(#fff, #f5f5f3);
-  box-shadow:
-    inset 0 1px 1px white,
-    0 1px 2px #00000006;
-}
-.brand-dark {
-  color: var(--text);
-}
-.brand-dark .brand-symbol {
-  border-color: #ffffff21;
-  background: linear-gradient(#ffffff16, #ffffff03);
-  color: var(--text);
+  background: var(--album-accent);
+  color: var(--album-accent-ink);
+  border-radius: 50%;
+  transform: rotate(-18deg);
 }
 .skip-link {
   position: fixed;
@@ -1318,7 +1323,7 @@ select:focus-visible {
   align-items: center;
   gap: 20px;
   border-top: 1px solid var(--line);
-  padding: 28px 5%;
+  padding: 16px 5%;
   background: var(--surface);
   color: var(--text-soft);
   font-size: 14px;
@@ -1362,15 +1367,17 @@ select:focus-visible {
   color: var(--text);
 }
 .legal-document h1 {
-  font-size: clamp(32px, 6vw, 48px);
+  font-family: var(--font-display);
+  font-size: clamp(40px, 6vw, 68px);
   font-weight: 500;
   letter-spacing: -0.045em;
   line-height: 1.1;
 }
 .legal-document h2 {
-  margin: 32px 0 8px;
-  font-size: 20px;
-  font-weight: 600;
+  margin: 36px 0 10px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font: 400 28px var(--font-display);
   line-height: 1.3;
 }
 .legal-document p,
@@ -1385,7 +1392,8 @@ select:focus-visible {
   margin-top: 8px;
 }
 .legal-document .legal-date {
-  margin: 10px 0 24px;
+  margin: 16px 0 32px;
+  color: var(--album-focus);
   font-size: 13px;
 }
 
@@ -1408,22 +1416,9 @@ select:focus-visible {
 .auth-content > span.muted {
   margin: 18px 0;
 }
-.auth-orbit {
-  width: 74px;
-  height: 74px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 23px;
-  background: linear-gradient(140deg, #fff, #ecece3);
-  box-shadow:
-    inset 0 1px 0 white,
-    0 8px 25px #b1b0a011;
-  color: var(--text-soft);
-  margin-bottom: 36px;
-}
 .auth-content h1 {
-  font-size: clamp(34px, 4vw, 53px);
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4vw, 54px);
   line-height: 1.14;
   letter-spacing: -0.06em;
   font-weight: 400;
@@ -1431,13 +1426,14 @@ select:focus-visible {
 }
 .auth-content > p {
   color: var(--muted);
-  line-height: 1.9;
-  font-size: 12px;
-  margin: 24px 0 30px;
+  line-height: 1.55;
+  max-width: 340px;
+  font-size: 14px;
+  margin: 16px 0 22px;
 }
 .auth-example {
-  font-size: 10px;
-  margin-top: 24px;
+  font-size: 13px;
+  margin-top: 4px;
   color: var(--muted);
 }
 .auth-content > .auth-legal-notice {
@@ -1451,7 +1447,8 @@ select:focus-visible {
   margin: 65px auto 100px;
 }
 .onboarding-content h1 {
-  font-size: 38px;
+  font-family: var(--font-display);
+  font-size: 44px;
   font-weight: 400;
   letter-spacing: -0.06em;
   line-height: 1.15;
@@ -1661,15 +1658,19 @@ select:focus-visible {
     padding: 0;
   }
   .site-footer {
-    grid-template-columns: 1fr;
-    padding: 24px 7%;
-    gap: 14px;
+    grid-template-columns: 1fr auto;
+    padding: 16px 4%;
+    gap: 6px;
+    font-size: 12px;
     justify-items: center;
   }
   .site-footer .brand {
-    justify-self: center;
+    justify-self: start;
+    font-size: 15px;
   }
   .site-footer nav {
+    grid-column: 1/-1;
+    gap: 6px 12px;
     justify-content: center;
   }
   .auth-content {
@@ -1764,15 +1765,6 @@ body,
   box-shadow:
     inset 0 1px 0 var(--highlight),
     0 2px 4px #0002;
-}
-.brand-symbol,
-.auth-orbit {
-  background: linear-gradient(var(--surface), var(--surface-soft));
-  color: var(--text);
-  border-color: var(--line);
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    0 1px 2px #00000008;
 }
 .globe-stage {
   background: radial-gradient(
