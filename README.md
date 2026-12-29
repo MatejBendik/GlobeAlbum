@@ -33,6 +33,9 @@ Configure the environment using [the setup guide](docs/setup.md).
 
 ## Verification
 
+Install Chromium once with `npx playwright install chromium`. Both the isolated
+component tests in `npm test` and the end-to-end suite use this browser.
+
 ```sh
 npm run format:check
 npm run typecheck
@@ -44,8 +47,7 @@ npm run build
 
 Integration/browser tests require the isolated local `*_test` database and may
 erase its contents. Stop the ordinary Next.js dev server before browser tests
-or a production build; Next owns its build directory. Install the test browser
-once with `npx playwright install chromium`. Browser sessions in tests are seeded
+or a production build; Next owns its build directory. Browser sessions in end-to-end tests are seeded
 in the test database, not obtained through Google.
 Browser upload tests use a local storage/processing test double on port 8787;
 real Cloudflare decoding remains a separate opt-in smoke test and release gate.
