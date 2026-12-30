@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { useTheme } from "next-themes";
 import { MeshPhongMaterial } from "three";
+import { regionalView, type DetailView } from "@/lib/detail-camera";
 import type { GlobeWebGLConfig } from "./globe-stage";
 import type { GlobeStyle } from "@/lib/globe-style";
 import type { PlaceDto } from "@/lib/types";
@@ -62,6 +63,8 @@ export default function GlobeRenderer({
   initialCountries,
   loadCountries,
   onFailure,
+  onDetail,
+  returnView,
 }: {
   places: PlaceDto[];
   globeStyle: GlobeStyle;
@@ -79,6 +82,8 @@ export default function GlobeRenderer({
   initialCountries?: Country[];
   loadCountries: () => Promise<Country[]>;
   onFailure: () => void;
+  onDetail: (view: DetailView) => void;
+  returnView?: DetailView;
 }) {
   const { resolvedTheme, forcedTheme } = useTheme();
   const dark = (forcedTheme ?? resolvedTheme) === "dark";
@@ -180,11 +185,7 @@ export default function GlobeRenderer({
     return () =>
       renderer.domElement.removeEventListener("webglcontextlost", onFailure);
   }, [onFailure, onRendererMount]);
-  useEffect(() => {
-    if (!ready || !globe.current) return;
-    if (active) globe.current.resumeAnimation();
-    else globe.current.pauseAnimation();
-  }, [ready, active]);
+  const canEnterDetail = useRef(true);
   useEffect(() => {
     if (!ready || !globe.current) return;
     const controls = globe.current.controls();
@@ -200,6 +201,44 @@ export default function GlobeRenderer({
   useEffect(() => {
     if (ready && focusRequest) focusPlace(true, focusRequest.placeId);
   }, [ready, focusRequest]);
+  useEffect(() => {
+    if (ready && returnView && globe.current) {
+      const controls = globe.current.controls();
+      const damping = controls.enableDamping;
+      canEnterDetail.current = false;
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = damping;
+      globe.current.pointOfView(
+        { lat: returnView.lat, lng: returnView.lng, altitude: 0.85 },
+        0,
+      );
+      canEnterDetail.current = true;
+    }
+  }, [ready, returnView]);
+  useEffect(() => {
+    if (!ready || !globe.current) return;
+    if (active) globe.current.resumeAnimation();
+    else globe.current.pauseAnimation();
+  }, [ready, active]);
+
+  // Postcards sit in a separate HTML layer above the controls' canvas.
+  useEffect(() => {
+    const layer = stage.current;
+    const canvas = globe.current?.renderer().domElement;
+    if (!layer || !canvas || !showCountries || !active) return;
+    function wheel(event: WheelEvent) {
+      if (
+        !(event.target instanceof Element) ||
+        !event.target.closest(".globe-marker")
+      )
+        return;
+      event.preventDefault();
+      canvas?.dispatchEvent(new WheelEvent("wheel", event));
+    }
+    layer.addEventListener("wheel", wheel, { passive: false });
+    return () => layer.removeEventListener("wheel", wheel);
+  }, [active, ready, showCountries]);
   const markers = useMemo(() => {
     const elements = new Map<string, HTMLButtonElement>();
     const labelElements = new Map<Country, HTMLSpanElement>();
@@ -454,7 +493,23 @@ export default function GlobeRenderer({
         htmlTransitionDuration={0}
         htmlElement={markers.element}
         htmlElementVisibilityModifier={keepSurfaceElementsMounted}
-        onZoom={markers.scheduleLayout}
+        onZoom={({ lat, lng, altitude }) => {
+          markers.scheduleLayout();
+          if (altitude > 0.55) canEnterDetail.current = true;
+          const camera = globe.current?.camera();
+          if (
+            showCountries &&
+            active &&
+            canEnterDetail.current &&
+            altitude <= 0.501 &&
+            camera &&
+            "fov" in camera &&
+            typeof camera.fov === "number"
+          ) {
+            canEnterDetail.current = false;
+            onDetail(regionalView(lat, lng, height, camera.fov, altitude));
+          }
+        }}
       />
     </div>
   );

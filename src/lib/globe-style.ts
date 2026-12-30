@@ -5,7 +5,7 @@ export const GLOBE_STYLE_OPTIONS = {
   dotted: { name: "Dotted", description: "Minimal land dots" },
   atlas: {
     name: "Minimal",
-    description: "Grayscale outlines and country names",
+    description: "Grayscale borders, towns and streets",
   },
-  orbit: { name: "Classic", description: "Colored land and country names" },
+  orbit: { name: "Classic", description: "Colored land, towns and streets" },
 };

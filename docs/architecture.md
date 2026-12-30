@@ -233,3 +233,19 @@ in the WebGL view. Attribution stays at the bottom right on every viewport. The
 complete place navigation is visually hidden until keyboard focus, or displayed
 as the WebGL fallback. Reduced motion, gallery rotation pausing and offscreen
 render suspension are preserved. Preview has no mock portfolio text or navigation.
+
+## Regional and street detail
+
+Minimal and Classic share a Three.js overview and a lazy MapLibre detail view.
+Wheel or pinch at minimum overview distance transfers the camera center to
+the vector globe. Zoom to place opens at level 12. Zooming out to level 2
+or using Back restores the overview at the current center. Reset returns to
+the featured place. Dotted stays on the bundled renderer.
+
+The paused overview stays mounted for return. Detail uses a 1.5 pixel ratio
+cap, a 72-tile cache and up to 80 visible photo buttons. At the end of each
+move, selected places get priority over nearby covers and uncovered points.
+The place list remains available for coincident locations. Theme and style
+changes reuse the source and camera. Map data requests go directly to
+[OpenFreeMap](research/detailed-globe.md) without a referrer. Visible tiles
+reveal the viewed area. No album data is included in tile URLs.

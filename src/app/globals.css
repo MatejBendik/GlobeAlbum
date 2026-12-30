@@ -2321,3 +2321,8 @@ body,
     radial-gradient(ellipse at 33% 25%, #63856b 27%, transparent 30%),
     radial-gradient(ellipse at 65% 67%, #63856b 28%, transparent 31%), #182c32;
 }
+
+.globe-stage > .detail-loading {
+  z-index: 2;
+  background: var(--page);
+}
