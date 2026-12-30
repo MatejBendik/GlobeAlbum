@@ -42,6 +42,7 @@
   outline-offset: -3px;
 }
 .detail-pin {
+  touch-action: manipulation;
   background: var(--album-accent);
   padding: 3px;
   border: 2px solid white;

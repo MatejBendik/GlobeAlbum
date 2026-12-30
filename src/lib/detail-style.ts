@@ -71,23 +71,31 @@ const ENGLISH_NAME: ExpressionSpecification = [
   ["get", "name"],
 ];
 
+// Keep bilingual labels where the renderer can shape both scripts.
+const LOCAL_NAME: ExpressionSpecification = [
+  "coalesce",
+  ["get", "name"],
+  ["get", "name:latin"],
+  ["get", "name:en"],
+  "",
+];
+const LOCAL_LINE_NAME: ExpressionSpecification = [
+  "case",
+  ["is-supported-script", ["to-string", LOCAL_NAME]],
+  LOCAL_NAME,
+  ["coalesce", ["get", "name:latin"], ["get", "name:en"], ""],
+];
 const LOCAL_PLACE_NAME: ExpressionSpecification = [
   "case",
   [
     "all",
     ["has", "name:latin"],
     ["has", "name:nonlatin"],
+    ["is-supported-script", ["to-string", ["get", "name:nonlatin"]]],
     ["!=", ["get", "name:latin"], ["get", "name:nonlatin"]],
   ],
   ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]],
-  ["coalesce", ["get", "name"], ["get", "name:latin"], ["get", "name:en"]],
-];
-
-const LOCAL_LINE_NAME: ExpressionSpecification = [
-  "coalesce",
-  ["get", "name"],
-  ["get", "name:latin"],
-  ["get", "name:en"],
+  LOCAL_LINE_NAME,
 ];
 
 const WATER_LABEL_NAME: ExpressionSpecification = [
@@ -389,7 +397,17 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
       ],
       paint: {
         "fill-color": p.ice,
-        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 0, 0.85, 8, 0.35],
+        "fill-opacity": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          0,
+          0.85,
+          8,
+          0.35,
+          9,
+          0,
+        ],
       },
     },
     {
@@ -868,7 +886,14 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
       filter: [
         "all",
         LINE_FILTER,
-        ["match", ["get", "class"], ["minor", "service", "track"], true, false],
+        ["!=", LOCAL_LINE_NAME, ""],
+        [
+          "match",
+          ["get", "class"],
+          ["minor", "service", "track", "pedestrian"],
+          true,
+          false,
+        ],
       ],
       layout: {
         "symbol-placement": "line",
@@ -896,6 +921,7 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
       filter: [
         "all",
         LINE_FILTER,
+        ["!=", LOCAL_LINE_NAME, ""],
         [
           "match",
           ["get", "class"],
@@ -935,7 +961,12 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
       source: DETAIL_SOURCE_ID,
       "source-layer": "waterway",
       minzoom: 11,
-      filter: ["all", LINE_FILTER, ["has", "name"]],
+      filter: [
+        "all",
+        LINE_FILTER,
+        ["!=", ["get", "brunnel"], "tunnel"],
+        ["has", "name"],
+      ],
       layout: {
         "symbol-placement": "line",
         "symbol-spacing": 380,
@@ -1074,7 +1105,11 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
       source: DETAIL_SOURCE_ID,
       "source-layer": "place",
       minzoom: 7,
-      filter: ["==", ["get", "class"], "town"],
+      filter: [
+        "all",
+        ["==", ["get", "class"], "town"],
+        ["!=", ["get", "capital"], 2],
+      ],
       layout: {
         "symbol-sort-key": ["coalesce", ["get", "rank"], 14],
         "text-field": LOCAL_PLACE_NAME,
@@ -1097,76 +1132,6 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
         "text-color": p.labelTown,
         "text-halo-color": p.labelHalo,
         "text-halo-width": 1.6,
-      },
-    },
-    {
-      id: DETAIL_LABEL_LAYER_IDS.city,
-      type: "symbol",
-      source: DETAIL_SOURCE_ID,
-      "source-layer": "place",
-      minzoom: 4,
-      filter: [
-        "all",
-        ["==", ["get", "class"], "city"],
-        ["!=", ["get", "capital"], 2],
-      ],
-      layout: {
-        "symbol-sort-key": ["coalesce", ["get", "rank"], 10],
-        "text-field": LOCAL_PLACE_NAME,
-        "text-font": FONT_REGULAR,
-        "text-size": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          4,
-          10.5,
-          8,
-          13,
-          13,
-          16.5,
-        ],
-        "text-max-width": 8,
-        "text-padding": 5,
-      },
-      paint: {
-        "text-color": p.labelCity,
-        "text-halo-color": p.labelHalo,
-        "text-halo-width": 1.8,
-      },
-    },
-    {
-      id: DETAIL_LABEL_LAYER_IDS.capital,
-      type: "symbol",
-      source: DETAIL_SOURCE_ID,
-      "source-layer": "place",
-      minzoom: 3,
-      filter: [
-        "all",
-        ["==", ["get", "class"], "city"],
-        ["==", ["get", "capital"], 2],
-      ],
-      layout: {
-        "symbol-sort-key": ["coalesce", ["get", "rank"], 5],
-        "text-field": LOCAL_PLACE_NAME,
-        "text-font": FONT_BOLD,
-        "text-size": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          3,
-          11,
-          7,
-          13.5,
-          12,
-          17,
-        ],
-        "text-max-width": 8,
-        "text-padding": 6,
-      },
-      paint: {
-        "text-color": p.labelCapital,
-        "text-halo-color": p.labelHalo,
-        "text-halo-width": 1.9,
       },
     },
     {
@@ -1203,6 +1168,78 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
           8.5,
           0,
         ],
+      },
+    },
+    {
+      id: DETAIL_LABEL_LAYER_IDS.city,
+      type: "symbol",
+      source: DETAIL_SOURCE_ID,
+      "source-layer": "place",
+      minzoom: 4,
+      filter: [
+        "all",
+        ["==", ["get", "class"], "city"],
+        ["!=", ["get", "capital"], 2],
+      ],
+      layout: {
+        "text-offset": [0, 1.35],
+        "symbol-sort-key": ["coalesce", ["get", "rank"], 10],
+        "text-field": LOCAL_PLACE_NAME,
+        "text-font": FONT_REGULAR,
+        "text-size": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          4,
+          10.5,
+          8,
+          13,
+          13,
+          16.5,
+        ],
+        "text-max-width": 8,
+        "text-padding": 5,
+      },
+      paint: {
+        "text-color": p.labelCity,
+        "text-halo-color": p.labelHalo,
+        "text-halo-width": 1.8,
+      },
+    },
+    {
+      id: DETAIL_LABEL_LAYER_IDS.capital,
+      type: "symbol",
+      source: DETAIL_SOURCE_ID,
+      "source-layer": "place",
+      minzoom: 3,
+      filter: [
+        "all",
+        ["match", ["get", "class"], ["town", "city"], true, false],
+        ["==", ["get", "capital"], 2],
+      ],
+      layout: {
+        "text-offset": [0, 1.35],
+        "symbol-sort-key": ["coalesce", ["get", "rank"], 5],
+        "text-field": LOCAL_PLACE_NAME,
+        "text-font": FONT_BOLD,
+        "text-size": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3,
+          11,
+          7,
+          13.5,
+          12,
+          17,
+        ],
+        "text-max-width": 8,
+        "text-padding": 6,
+      },
+      paint: {
+        "text-color": p.labelCapital,
+        "text-halo-color": p.labelHalo,
+        "text-halo-width": 1.9,
       },
     },
     {

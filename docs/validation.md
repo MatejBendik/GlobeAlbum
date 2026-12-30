@@ -511,3 +511,23 @@ outside the viewport and resumes on return. The existing auth/R2 transports
 remain local fixtures. Production headers, real portfolio/CMS hosts and physical
 Safari/iPhone/Android checks remain release verification after a separately
 authorized deployment. See the [full evidence](work/globe-embed/verification.md).
+
+## Detailed globe verification (2026-12-30)
+
+- MapLibre style-spec validation covers both palettes and themes. Camera
+  tests cover projected scale, high latitudes and antimeridian wrapping.
+- Chromium desktop and Pixel 7 emulation use local TileJSON and blank vector
+  tiles to exercise transitions and failure recovery without depending on
+  a public service. These fixtures cannot verify real-world label coverage.
+- Separately inspected live OpenFreeMap tiles in a local component harness
+  centered near Košice at zoom 10 and 18. The first view displayed village
+  names and roads. At street scale, Štúrova, Južná trieda and Námestie
+  osloboditeľov were visible. Changing Minimal to Classic and then to dark
+  at zoom 10 kept the cumulative provider request count at 15 in that run.
+- A local synthetic run with 100 places (two coincident) and mocked tiles
+  alternated width, zoom and palette 12 times. One map canvas, 80 visible
+  buttons and the selected coincident marker remained after the last move.
+  This checks resource bounds, not frame rate or real mobile GPU memory.
+- Geographic coverage varies. Zoom above the provider's source maximum
+  enlarges the available vectors. Physical mobile devices, production
+  traffic and third-party uptime have not been verified.

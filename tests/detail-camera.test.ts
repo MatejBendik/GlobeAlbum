@@ -11,6 +11,17 @@ describe("detail camera", () => {
       zoom: 3,
     });
   });
+  it("matches the larger projected radius at high latitudes and guards invalid lens data", () => {
+    const equator = regionalView(0, 0, 800, 50, 0.5);
+    expect(regionalView(60, 0, 800, 50, 0.5).zoom).toBeCloseTo(
+      equator.zoom - 1,
+    );
+    expect(regionalView(90, 0, 800, NaN, 0)).toEqual({
+      lat: 85,
+      lng: 0,
+      zoom: 3,
+    });
+  });
   it("places pins on the nearest copy of the world", () => {
     expect(wrappedLongitude(-179, 179)).toBe(181);
     expect(wrappedLongitude(179, -179)).toBe(-181);

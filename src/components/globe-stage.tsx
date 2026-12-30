@@ -102,6 +102,8 @@ export function GlobeStage({
   const [reducedMotion, setReducedMotion] = useState(true);
   const [rotationOverride, setRotationOverride] = useState<boolean>();
   const rotating = rotationOverride ?? !reducedMotion;
+  const zoomButton = useRef<HTMLButtonElement>(null);
+  const [restoreFocus, setRestoreFocus] = useState(false);
   const [detail, setDetail] = useState<DetailView>();
   const [returnView, setReturnView] = useState<DetailView>();
   const [lastPlace, setLastPlace] = useState<string>();
@@ -110,6 +112,12 @@ export function GlobeStage({
     latestView.current = v;
   }, []);
   const detailed = globeStyle !== "dotted" && detail;
+  useEffect(() => {
+    if (!detailed && restoreFocus) {
+      zoomButton.current?.focus({ preventScroll: true });
+      setRestoreFocus(false);
+    }
+  }, [detailed, restoreFocus]);
   const target =
     places.find((p) => p.id === (selectedId ?? lastPlace)) ??
     places.find((p) => p.coverUrl) ??
@@ -292,6 +300,7 @@ export function GlobeStage({
       )}
       {detailed && (
         <DetailMap
+          focusOnOpen={restoreFocus}
           view={detailed}
           selectedId={selectedId ?? lastPlace}
           onMove={rememberView}
@@ -319,9 +328,13 @@ export function GlobeStage({
               variant="ghost"
               size="icon"
               className="stage-button"
+              ref={zoomButton}
               aria-label="Zoom to place"
               title={`Zoom to ${target.name}`}
-              onClick={() => openDetail(placeView(target))}
+              onClick={(event) => {
+                setRestoreFocus(event.detail === 0);
+                openDetail(placeView(target));
+              }}
             >
               <ZoomIn />
             </Button>

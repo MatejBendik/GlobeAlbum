@@ -10,6 +10,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./detail-map.css";
 
 type Props = {
+  focusOnOpen?: boolean;
   selectedId?: string;
   onMove?: (view: DetailView) => void;
   view: DetailView;
@@ -25,6 +26,7 @@ function duration() {
 export default function DetailMap({
   view,
   selectedId,
+  focusOnOpen,
   onMove,
   classic,
   places,
@@ -39,7 +41,7 @@ export default function DetailMap({
   const dark = (forcedTheme ?? resolvedTheme) === "dark";
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const initial = useEffectEvent(() => ({ view, classic, dark }));
+  const initial = useEffectEvent(() => ({ view, classic, dark, focusOnOpen }));
   const moved = useEffectEvent((map: VectorMap) => {
     const { lat, lng } = map.getCenter().wrap();
     onMove?.({ lat, lng, zoom: map.getZoom() });
@@ -87,6 +89,7 @@ export default function DetailMap({
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.getCanvas().setAttribute("aria-label", "Detailed travel map");
+    if (start.focusOnOpen) map.getCanvas().focus({ preventScroll: true });
     const update = () => {
       if (root.current) root.current.dataset.zoom = map.getZoom().toFixed(2);
     };
@@ -98,15 +101,35 @@ export default function DetailMap({
     const failed = () => setError(true);
     map.on("webglcontextlost", failed);
     map.on("webglcontextrestored", () => setError(false));
+    let tileLoaded = false;
+    let tileFailure: ReturnType<typeof setTimeout> | undefined;
+    map.on("movestart", () => {
+      tileLoaded = false;
+      clearTimeout(tileFailure);
+      tileFailure = undefined;
+    });
+    map.on("sourcedata", (event) => {
+      if (!("tile" in event) || !event.tile) return;
+      tileLoaded = true;
+      clearTimeout(tileFailure);
+      if (tileFailure !== undefined) setError(false);
+      tileFailure = undefined;
+    });
     map.on("error", (event) => {
       // A single missing glyph or vector tile does not invalidate the map.
-      if ("tile" in event || event.error.message?.includes("/fonts/")) return;
+      if (/glyph range|\/fonts\//i.test(event.error?.message ?? "")) return;
+      if ("tile" in event) {
+        if (!tileLoaded && tileFailure === undefined)
+          tileFailure = setTimeout(failed, 600);
+        return;
+      }
       failed();
     });
     map.on("moveend", () => moved(map));
     const observer = new ResizeObserver(() => map.resize());
     observer.observe(container);
     return () => {
+      clearTimeout(tileFailure);
       observer.disconnect();
       mapRef.current = null;
       map.remove();
@@ -136,16 +159,16 @@ export default function DetailMap({
       p.id === selectedId ? 2 : Number(!!p.coverUrl);
     const ordered = [...places].sort((a, b) => priority(b) - priority(a));
     const sync = () => {
-      const bounds = map.getBounds();
+      const { clientWidth, clientHeight } = map.getContainer();
       const center = map.getCenter().lng;
       const visible = new Set<string>();
       const occupied: { x: number; y: number }[] = [];
       for (const place of ordered) {
         const lng = wrappedLongitude(place.longitude, center);
-        if (!bounds.contains([lng, place.latitude])) continue;
         const coordinate = new LngLat(lng, place.latitude);
         if (map.transform.isLocationOccluded(coordinate)) continue;
         const { x, y } = map.project(coordinate);
+        if (x < 0 || y < 0 || x > clientWidth || y > clientHeight) continue;
         if (
           occupied.some(
             (pin) => Math.abs(pin.x - x) < 48 && Math.abs(pin.y - y) < 52,
@@ -168,6 +191,9 @@ export default function DetailMap({
             img.decoding = "async";
             button.append(img);
           }
+          // A second gallery tap must not become a map double-tap gesture.
+          button.ontouchstart = button.ontouchend = (event) =>
+            event.stopPropagation();
           button.onclick = () => select(place.id);
           const marker = new Marker({
             element: button,
@@ -187,8 +213,10 @@ export default function DetailMap({
         }
     };
     sync();
+    map.on("style.load", sync);
     map.on("moveend", sync);
     return () => {
+      map.off("style.load", sync);
       map.off("moveend", sync);
       for (const pin of pins.values()) pin.remove();
     };
