@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { TEST_ORIGIN, TEST_SESSION_SECRET } from "./constants";
+import { stubOpenFreeMap } from "./openfreemap-stub";
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
 
@@ -209,6 +210,7 @@ test("copied HTML embeds on a second site without cookies or storage and preserv
   // Includes cold compilation, owner UI, a second site, media and publication reloads.
   test.setTimeout(75_000);
   const user = await owner(context, true);
+  await stubOpenFreeMap(context);
   await placeWithPhotos(user.globe.id);
   await page.goto("/studio");
   await page.getByRole("button", { name: "Share globe" }).click();
@@ -501,6 +503,7 @@ test("renews an expired photo through the public gallery without exposing owner 
   context,
 }) => {
   const user = await owner(context, true);
+  await stubOpenFreeMap(context);
   await placeWithPhotos(user.globe.id);
   let reads = 0;
   await page.route(
@@ -540,6 +543,7 @@ test("keeps a clean embedded globe rotating without visible navigation", async (
   context,
 }, testInfo) => {
   const user = await owner(context, true);
+  await stubOpenFreeMap(context);
   await placeWithPhotos(user.globe.id);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 960, height: 600 });
@@ -578,6 +582,7 @@ test("shows the share link above embed settings in one large dialog", async ({
   context,
 }, testInfo) => {
   const user = await owner(context, true);
+  await stubOpenFreeMap(context);
   await placeWithPhotos(user.globe.id);
   await db.globe.update({
     where: { id: user.globe.id },
@@ -609,11 +614,10 @@ test("shows the share link above embed settings in one large dialog", async ({
   );
   const preview = page.frameLocator('iframe[title="Your globe embed preview"]');
   await expect(preview.locator('[data-globe-style="orbit"]')).toBeVisible();
-  await expect
-    .poll(() =>
-      preview.locator(".globe-country-label[data-label-visible]").count(),
-    )
-    .toBeGreaterThan(0);
+  await expect(
+    preview.locator('[data-globe-style="orbit"][data-ready="true"]'),
+  ).toBeVisible();
+  await expect(preview.locator(".detail-map canvas")).toBeVisible();
   await dialog.evaluate((element) => {
     element.scrollTop = 0;
   });

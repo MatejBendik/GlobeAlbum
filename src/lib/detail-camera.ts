@@ -1,30 +1,53 @@
 import type { PlaceDto } from "./types";
 
 export type DetailView = { lat: number; lng: number; zoom: number };
+
+export const OVERVIEW_MIN_ZOOM = 0.5;
+export const OVERVIEW_MAX_ZOOM = 18;
+
 export function placeView(place: PlaceDto): DetailView {
   return { lat: place.latitude, lng: place.longitude, zoom: 12 };
 }
 
-// Match the globe's projected equator to MapLibre's 512px zoom-zero world.
-export function regionalView(
-  lat: number,
-  lng: number,
+/**
+ * Compute a full-globe overview zoom level so the projected sphere fits
+ * comfortably inside the container on mobile, hero, embed, and desktop sizes.
+ */
+export function overviewZoom(
+  width: number,
   height: number,
-  fov: number,
-  altitude: number,
-): DetailView {
-  lat = Math.max(-85, Math.min(85, lat));
+  embedded = false,
+): number {
   if (
-    ![height, fov, altitude].every(
-      (value) => Number.isFinite(value) && value > 0,
-    ) ||
-    fov >= 180
-  )
-    return { lat, lng, zoom: 3 };
-  const focalLength = height / (2 * Math.tan((fov * Math.PI) / 360));
-  const world =
-    (2 * Math.PI * focalLength * Math.cos((lat * Math.PI) / 180)) / altitude;
-  return { lat, lng, zoom: Math.min(6, Math.max(3, Math.log2(world / 512))) };
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return 1.6;
+  }
+  const minDim = Math.min(width, height);
+  const radiusRatio = embedded ? 0.41 : 0.38;
+  const zoom = Math.log2((radiusRatio * minDim * Math.PI) / 256);
+  return Math.min(2.35, Math.max(0.7, Number(zoom.toFixed(2))));
+}
+
+export function overviewView(
+  places: PlaceDto[],
+  selectedId: string | undefined,
+  width: number,
+  height: number,
+  embedded = false,
+): DetailView {
+  const target =
+    places.find((place) => place.id === selectedId) ??
+    places.find((place) => place.coverUrl) ??
+    places[0];
+  return {
+    lat: target ? Math.max(-85, Math.min(85, target.latitude)) : 30,
+    lng: target?.longitude ?? 16,
+    zoom: overviewZoom(width, height, embedded),
+  };
 }
 
 export function wrappedLongitude(lng: number, center: number) {

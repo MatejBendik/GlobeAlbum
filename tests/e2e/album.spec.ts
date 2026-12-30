@@ -12,12 +12,14 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import sharp from "sharp";
 import { verifyMediaGrant } from "../../src/lib/upload-grant";
 import { TEST_ORIGIN, TEST_SESSION_SECRET } from "./constants";
+import { stubOpenFreeMap } from "./openfreemap-stub";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.TEST_DATABASE_URL! }),
 });
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context }) => {
   // Never fetch community map tiles from browser automation.
+  await stubOpenFreeMap(context);
   await page.route("https://tile.openstreetmap.org/**", (route) =>
     route.fulfill({
       contentType: "image/png",
@@ -950,9 +952,11 @@ test("renders the landing page and example without horizontal overflow", async (
   }
   await expect(globe).toHaveAttribute("data-globe-style", "atlas");
   await expect(minimal).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    globe.locator(".globe-country-label[data-label-visible]").first(),
-  ).toBeVisible();
+  await expect(preview.locator(".detail-map")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await expect(preview.locator(".detail-map canvas")).toBeVisible();
   await classic.click();
   await expect(globe).toHaveAttribute("data-globe-style", "orbit");
   await expect(classic).toHaveAttribute("aria-pressed", "true");
@@ -2140,39 +2144,16 @@ test("saves a globe style and shares it across viewer themes", async ({
   await stylePicker.click();
   const minimal = page.getByRole("button", { name: /^Minimal/ });
   const classic = page.getByRole("button", { name: /^Classic/ });
-  const labels = globe.locator(".globe-country-label[data-label-visible]");
-  const tooltip = globe.locator(".float-tooltip-kap");
-  async function hoverFrance() {
-    const france = labels.filter({ hasText: /^France$/ });
-    await expect(france).toBeVisible();
-    const bounds = (await france.boundingBox())!;
-    await page.mouse.move(
-      bounds.x + bounds.width / 2,
-      bounds.y + bounds.height / 2,
-    );
-  }
-  const geometry = page.waitForResponse(
-    (response) =>
-      response.url().endsWith("/atlas-countries.geojson") && response.ok(),
-  );
   if (testInfo.project.name === "mobile") await minimal.tap();
   else await minimal.press("Enter");
   await expect(minimal).toBeHidden({ timeout: 2_000 });
   await expect(stylePicker).toBeFocused();
-  const countries = await (await geometry).json();
-  expect(countries).toHaveLength(177);
-  expect(countries).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({ code: "GB", name: "United Kingdom" }),
-      expect.objectContaining({ code: "SK", name: "Slovakia" }),
-    ]),
-  );
   await expect(globe).toHaveAttribute("data-globe-style", "atlas");
-  await expect(labels.filter({ hasText: /^Slovakia$/ })).toBeVisible();
-  if (testInfo.project.name === "desktop") {
-    await hoverFrance();
-    await expect(tooltip).toBeHidden();
-  }
+  await expect(page.locator(".detail-map")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await expect(page.locator(".detail-map canvas")).toBeVisible();
   expect(
     (await db.globe.findUniqueOrThrow({ where: { userId: owner.id } })).style,
   ).toBe("atlas");
@@ -2202,35 +2183,15 @@ test("saves a globe style and shares it across viewer themes", async ({
   await page.goto(`/u/${owner.username}`);
   await expect(globe).toHaveAttribute("data-globe-style", "orbit");
   await expect(page.getByText("Globe style", { exact: true })).toHaveCount(0);
-  await expect.poll(() => labels.count()).toBeGreaterThan(4);
-  await expect(labels.filter({ hasText: /^Slovakia$/ })).toBeVisible();
-  if (testInfo.project.name === "desktop") {
-    await hoverFrance();
-    await expect(tooltip).toBeVisible();
-    await expect(tooltip).toHaveText("France");
-  }
-  expect(
-    await labels.evaluateAll((elements) => {
-      const bounds = elements.map((element) => element.getBoundingClientRect());
-      return bounds.some((a, i) =>
-        bounds
-          .slice(i + 1)
-          .some(
-            (b) =>
-              a.left < b.right &&
-              a.right > b.left &&
-              a.top < b.bottom &&
-              a.bottom > b.top,
-          ),
-      );
-    }),
-  ).toBe(false);
+  await expect(page.locator(".detail-map")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await expect(page.locator(".detail-map canvas")).toBeVisible();
   for (const name of ["London", "Košice"]) {
     const marker = page.getByRole("button", { name: `Open ${name} gallery` });
-    await expect(marker).toHaveAttribute("data-facing", "true");
-    await expect(marker.locator(".marker-core")).toBeVisible();
-    if (testInfo.project.name === "desktop")
-      await expect(marker.locator(".marker-paper")).toBeVisible();
+    await expect(marker).toBeVisible();
+    await expect(marker).toHaveClass(/\bdetail-pin\b/);
   }
   await page.screenshot({
     path: `.local/verification/globe-orbit-dark-${testInfo.project.name}.png`,

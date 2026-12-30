@@ -115,8 +115,8 @@ export default function PrivacyPage() {
           OpenStreetMap.
         </li>
         <li>
-          When you zoom into a Minimal or Classic globe, including an embedded
-          globe, your browser requests map tiles and fonts from OpenFreeMap.
+          When you view a Minimal or Classic globe, including an embedded globe,
+          your browser requests map tiles and fonts from OpenFreeMap.
           OpenFreeMap receives your IP address and can infer the area you are
           viewing from the requested tiles. These requests do not include your
           photos, captions or account details. See the{" "}

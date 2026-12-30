@@ -52,7 +52,7 @@ Primary sources verified on 2026-11-07:
 
 ## Detailed map requests
 
-Reviewed on 2026-12-30. Zooming into Minimal and Classic uses OpenFreeMap
+Reviewed on 2026-12-30. Viewing a Minimal or Classic globe uses OpenFreeMap
 through the browser, including on embedded globes. The requested tile coordinates
 reveal the viewed area. The provider operates independently and uses Cloudflare
 and Hetzner. Review the [provider policy](https://openfreemap.org/privacy/)

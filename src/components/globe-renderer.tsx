@@ -3,52 +3,18 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { useTheme } from "next-themes";
 import { MeshPhongMaterial } from "three";
-import { regionalView, type DetailView } from "@/lib/detail-camera";
-import type { GlobeWebGLConfig } from "./globe-stage";
-import type { GlobeStyle } from "@/lib/globe-style";
 import type { PlaceDto } from "@/lib/types";
 import { choosePostcards, postcardScale } from "@/lib/marker-layout";
 
-const colors = {
-  dotted: {
-    light: { ocean: "#f4f3ee", atmosphere: "#d9d6cb", dots: "#858b88" },
-    dark: { ocean: "#14171b", atmosphere: "#8597b4", dots: "#6c737e" },
-  },
-  atlas: {
-    light: { ocean: "#f2f2f2", atmosphere: "#dedede", dots: "#777777" },
-    dark: { ocean: "#1c1c1c", atmosphere: "#999999", dots: "#929292" },
-  },
-  orbit: {
-    light: { ocean: "#d4e9e9", atmosphere: "#8db8bb", dots: "#668c7a" },
-    dark: { ocean: "#182c32", atmosphere: "#609694", dots: "#80aaa1" },
-  },
+const dottedPalette = {
+  light: { ocean: "#f4f3ee", atmosphere: "#d9d6cb", dots: "#858b88" },
+  dark: { ocean: "#14171b", atmosphere: "#8597b4", dots: "#6c737e" },
 };
-const emptyLayer: object[] = [];
 const surfaceAltitude = 0;
 const keepSurfaceElementsMounted = () => {};
 
-type Country = {
-  geometry: { type: "Polygon" | "MultiPolygon"; coordinates: unknown[] };
-  name: string;
-  code: string;
-  latitude: number;
-  longitude: number;
-  rank: number;
-};
-type SurfaceMarker = PlaceDto | Country;
-const isCountry = (marker: SurfaceMarker): marker is Country =>
-  "geometry" in marker;
-
-type LabelBounds = { left: number; right: number; top: number; bottom: number };
-function overlaps(a: LabelBounds, b: LabelBounds) {
-  return (
-    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
-  );
-}
-
 export default function GlobeRenderer({
   places,
-  globeStyle,
   selectedId,
   focusRequest,
   onSelect,
@@ -58,16 +24,9 @@ export default function GlobeRenderer({
   reset,
   width,
   height,
-  rendererConfig,
-  onRendererMount,
-  initialCountries,
-  loadCountries,
   onFailure,
-  onDetail,
-  returnView,
 }: {
   places: PlaceDto[];
-  globeStyle: GlobeStyle;
   selectedId?: string;
   focusRequest?: { placeId: string };
   onSelect: (id: string) => void;
@@ -77,53 +36,12 @@ export default function GlobeRenderer({
   reset: number;
   width: number;
   height: number;
-  rendererConfig?: GlobeWebGLConfig;
-  onRendererMount: () => void;
-  initialCountries?: Country[];
-  loadCountries: () => Promise<Country[]>;
   onFailure: () => void;
-  onDetail: (view: DetailView) => void;
-  returnView?: DetailView;
 }) {
   const { resolvedTheme, forcedTheme } = useTheme();
   const dark = (forcedTheme ?? resolvedTheme) === "dark";
-  const palette = colors[globeStyle][dark ? "dark" : "light"];
-  const showCountries = globeStyle !== "dotted";
-  const classic = globeStyle === "orbit";
-  const [countries, setCountries] = useState<Country[]>(initialCountries ?? []);
-  const visited = useMemo(
-    () => new Set(places.map((place) => place.country)),
-    [places],
-  );
-  const labels = useMemo(
-    () =>
-      showCountries
-        ? countries
-            .slice()
-            .sort(
-              (a, b) =>
-                Number(visited.has(b.code)) - Number(visited.has(a.code)) ||
-                a.rank - b.rank,
-            )
-        : [],
-    [countries, showCountries, visited],
-  );
-  const surfaceMarkers = useMemo(
-    () => [...places, ...labels],
-    [places, labels],
-  );
-  useEffect(() => {
-    if (!showCountries || countries.length) return;
-    let cancelled = false;
-    loadCountries()
-      .then((data) => {
-        if (!cancelled) setCountries(data);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [showCountries, countries.length, loadCountries]);
+  const palette = dottedPalette[dark ? "dark" : "light"];
+
   // Perspective projection fits height; compensate for narrow portrait viewports.
   const cameraScale = Math.max(1, height / width);
   const featured = places.find((place) => place.coverUrl) ?? places[0];
@@ -154,9 +72,9 @@ export default function GlobeRenderer({
     },
   );
   const stage = useRef<HTMLDivElement>(null);
-  const globe = useRef<GlobeMethods | undefined>(undefined),
-    [dots, setDots] = useState<{ lat: number; lng: number }[]>([]),
-    [ready, setReady] = useState(false);
+  const globe = useRef<GlobeMethods | undefined>(undefined);
+  const [dots, setDots] = useState<{ lat: number; lng: number }[]>([]);
+  const [ready, setReady] = useState(false);
   const material = useMemo(
     () =>
       new MeshPhongMaterial({
@@ -168,7 +86,7 @@ export default function GlobeRenderer({
   useEffect(() => {
     const controller = new AbortController();
     fetch("/land-dots.json", { signal: controller.signal })
-      .then((r) => r.json())
+      .then((response) => response.json())
       .then(setDots)
       .catch(() => {});
     return () => controller.abort();
@@ -177,15 +95,13 @@ export default function GlobeRenderer({
   useEffect(() => {
     const current = globe.current;
     if (!current) return;
-    onRendererMount();
     const renderer = current.renderer();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.domElement.addEventListener("webglcontextlost", onFailure);
     setReady(true);
     return () =>
       renderer.domElement.removeEventListener("webglcontextlost", onFailure);
-  }, [onFailure, onRendererMount]);
-  const canEnterDetail = useRef(true);
+  }, [onFailure]);
   useEffect(() => {
     if (!ready || !globe.current) return;
     const controls = globe.current.controls();
@@ -202,47 +118,13 @@ export default function GlobeRenderer({
     if (ready && focusRequest) focusPlace(true, focusRequest.placeId);
   }, [ready, focusRequest]);
   useEffect(() => {
-    if (ready && returnView && globe.current) {
-      const controls = globe.current.controls();
-      const damping = controls.enableDamping;
-      canEnterDetail.current = false;
-      controls.enableDamping = false;
-      controls.update();
-      controls.enableDamping = damping;
-      globe.current.pointOfView(
-        { lat: returnView.lat, lng: returnView.lng, altitude: 0.85 },
-        0,
-      );
-      canEnterDetail.current = true;
-    }
-  }, [ready, returnView]);
-  useEffect(() => {
     if (!ready || !globe.current) return;
     if (active) globe.current.resumeAnimation();
     else globe.current.pauseAnimation();
   }, [ready, active]);
 
-  // Postcards sit in a separate HTML layer above the controls' canvas.
-  useEffect(() => {
-    const layer = stage.current;
-    const canvas = globe.current?.renderer().domElement;
-    if (!layer || !canvas || !showCountries || !active) return;
-    function wheel(event: WheelEvent) {
-      if (
-        !(event.target instanceof Element) ||
-        !event.target.closest(".globe-marker")
-      )
-        return;
-      event.preventDefault();
-      canvas?.dispatchEvent(new WheelEvent("wheel", event));
-    }
-    layer.addEventListener("wheel", wheel, { passive: false });
-    return () => layer.removeEventListener("wheel", wheel);
-  }, [active, ready, showCountries]);
   const markers = useMemo(() => {
     const elements = new Map<string, HTMLButtonElement>();
-    const labelElements = new Map<Country, HTMLSpanElement>();
-    const labelWidths = new WeakMap<HTMLSpanElement, number>();
     let frame = 0;
     let lastScale = 0;
     let selection: string | undefined;
@@ -253,11 +135,10 @@ export default function GlobeRenderer({
       camera.updateMatrixWorld();
       const radius = current.getGlobeRadius();
       const limb = radius * radius;
-      const labelLimb = limb + camera.position.length() * radius * 0.08;
-      const facesCamera = (marker: SurfaceMarker, threshold: number) => {
+      const facesCamera = (place: PlaceDto) => {
         const { x, y, z } = current.getCoords(
-          marker.latitude,
-          marker.longitude,
+          place.latitude,
+          place.longitude,
           surfaceAltitude,
         );
         // A surface point is visible when the camera lies above its tangent plane.
@@ -265,7 +146,7 @@ export default function GlobeRenderer({
           x * camera.position.x +
             y * camera.position.y +
             z * camera.position.z >
-          threshold
+          limb
         );
       };
       const distance = (1 + current.pointOfView().altitude) / cameraScale;
@@ -277,15 +158,15 @@ export default function GlobeRenderer({
       const visible = places.filter((place) => {
         const button = elements.get(place.id);
         if (!button) return false;
-        const visible = facesCamera(place, limb);
-        const facing = String(visible);
+        const isVisible = facesCamera(place);
+        const facing = String(isVisible);
         if (button.dataset.facing !== facing) {
           button.dataset.facing = facing;
-          button.style.opacity = visible ? "1" : "0";
-          button.style.pointerEvents = visible ? "auto" : "none";
-          button.tabIndex = visible ? 0 : -1;
+          button.style.opacity = isVisible ? "1" : "0";
+          button.style.pointerEvents = isVisible ? "auto" : "none";
+          button.tabIndex = isVisible ? 0 : -1;
         }
-        return visible;
+        return isVisible;
       });
       const candidates = visible
         .map((place) => ({
@@ -315,58 +196,6 @@ export default function GlobeRenderer({
         if (postcard && image && !image.getAttribute("src") && place.coverUrl)
           image.src = place.coverUrl;
       }
-      if (!labels.length) return;
-      const occupied: LabelBounds[] = candidates.map(({ x, y }) => ({
-        left: x - 7,
-        right: x + 7,
-        top: y - 7,
-        bottom: y + 7,
-      }));
-      const rank =
-        distance < 1.65 ? 7 : distance < 1.9 ? 4 : distance < 2.5 ? 3 : 2;
-      for (const country of labels) {
-        const label = labelElements.get(country);
-        if (!label) continue;
-        let shown = false;
-        const isVisited = visited.has(country.code);
-        if (
-          (country.rank <= rank || isVisited) &&
-          facesCamera(country, labelLimb)
-        ) {
-          const { x, y } = current.getScreenCoords(
-            country.latitude,
-            country.longitude,
-          );
-          let labelWidth = labelWidths.get(label);
-          if (!labelWidth) {
-            labelWidth = label.offsetWidth;
-            if (labelWidth) labelWidths.set(label, labelWidth);
-          }
-          const halfWidth = labelWidth / 2 + 4;
-          // Keep visited country names legible next to their place pins.
-          for (const offset of isVisited ? [0, 18, -18] : [0]) {
-            const bounds = {
-              left: x - halfWidth,
-              right: x + halfWidth,
-              top: y + offset - 10,
-              bottom: y + offset + 10,
-            };
-            if (
-              bounds.left < 0 ||
-              bounds.right > width ||
-              bounds.top < 0 ||
-              bounds.bottom > height ||
-              occupied.some((other) => overlaps(bounds, other))
-            )
-              continue;
-            label.style.setProperty("--label-offset", `${offset}px`);
-            occupied.push(bounds);
-            shown = true;
-            break;
-          }
-        }
-        label.toggleAttribute("data-label-visible", shown);
-      }
     }
     function scheduleLayout() {
       if (frame) return;
@@ -376,17 +205,7 @@ export default function GlobeRenderer({
       });
     }
     function element(object: object) {
-      const marker = object as SurfaceMarker;
-      if (isCountry(marker)) {
-        const label = document.createElement("span");
-        label.className = "globe-country-label";
-        label.textContent = marker.name;
-        label.setAttribute("aria-hidden", "true");
-        labelElements.set(marker, label);
-        scheduleLayout();
-        return label;
-      }
-      const place = marker;
+      const place = object as PlaceDto;
       const button = document.createElement("button");
       button.type = "button";
       button.tabIndex = -1;
@@ -437,7 +256,8 @@ export default function GlobeRenderer({
         frame = 0;
       },
     };
-  }, [cameraScale, height, labels, onSelect, places, visited, width]);
+  }, [cameraScale, height, onSelect, places, width]);
+
   useEffect(() => {
     markers.select(selectedId);
   }, [markers, selectedId]);
@@ -445,17 +265,17 @@ export default function GlobeRenderer({
     markers.scheduleLayout();
     return () => markers.dispose();
   }, [markers, ready]);
+
   return (
     <div
       ref={stage}
       data-globe-theme={dark ? "dark" : "light"}
-      data-globe-style={globeStyle}
+      data-globe-style="dotted"
       onContextMenu={(event) => event.preventDefault()}
     >
       <Globe
         ref={globe}
-        rendererConfig={rendererConfig}
-        enablePointerInteraction={classic}
+        enablePointerInteraction={false}
         width={width}
         height={height}
         backgroundColor="rgba(0,0,0,0)"
@@ -463,22 +283,7 @@ export default function GlobeRenderer({
         showAtmosphere
         atmosphereColor={palette.atmosphere}
         atmosphereAltitude={0.075}
-        polygonsData={showCountries ? countries : emptyLayer}
-        polygonAltitude={0.01}
-        polygonLabel={classic ? "name" : () => ""}
-        polygonCapColor={() => (classic ? (dark ? "#4c6655" : "#a5c3a0") : "")}
-        polygonStrokeColor={() =>
-          classic
-            ? dark
-              ? "#789c83"
-              : "#718f76"
-            : dark
-              ? "#8c8c8c"
-              : "#767676"
-        }
-        polygonSideColor={() => ""}
-        polygonsTransitionDuration={0}
-        pointsData={showCountries && countries.length ? emptyLayer : dots}
+        pointsData={dots}
         pointLat="lat"
         pointLng="lng"
         pointColor={() => palette.dots}
@@ -486,30 +291,14 @@ export default function GlobeRenderer({
         pointAltitude={0.003}
         pointResolution={4}
         pointsMerge
-        htmlElementsData={surfaceMarkers}
+        htmlElementsData={places}
         htmlLat="latitude"
         htmlLng="longitude"
         htmlAltitude={surfaceAltitude}
         htmlTransitionDuration={0}
         htmlElement={markers.element}
         htmlElementVisibilityModifier={keepSurfaceElementsMounted}
-        onZoom={({ lat, lng, altitude }) => {
-          markers.scheduleLayout();
-          if (altitude > 0.55) canEnterDetail.current = true;
-          const camera = globe.current?.camera();
-          if (
-            showCountries &&
-            active &&
-            canEnterDetail.current &&
-            altitude <= 0.501 &&
-            camera &&
-            "fov" in camera &&
-            typeof camera.fov === "number"
-          ) {
-            canEnterDetail.current = false;
-            onDetail(regionalView(lat, lng, height, camera.fov, altitude));
-          }
-        }}
+        onZoom={() => markers.scheduleLayout()}
       />
     </div>
   );

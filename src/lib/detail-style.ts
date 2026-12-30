@@ -172,7 +172,7 @@ const PALETTES: Record<
     roadMotorway: "#bec2c3",
     roadMotorwayCasing: "#ffffff",
     railway: "#d2d5d4",
-    borderCountry: "#b3b7b5",
+    borderCountry: "#9da2a0",
     borderRegion: "#cfd2d0",
     labelHalo: "rgba(248, 248, 247, 0.92)",
     waterHalo: "rgba(221, 228, 232, 0.9)",
@@ -454,7 +454,7 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
       "source-layer": "water",
       filter: ["all", POLYGON_FILTER, ["!=", ["get", "brunnel"], "tunnel"]],
       paint: {
-        "fill-antialias": true,
+        "fill-antialias": false,
         "fill-color": p.water,
       },
     },
@@ -816,7 +816,6 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
       type: "line",
       source: DETAIL_SOURCE_ID,
       "source-layer": "boundary",
-      minzoom: 1,
       filter: [
         "all",
         ["==", ["get", "disputed"], 1],
@@ -833,14 +832,14 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
           "interpolate",
           ["linear"],
           ["zoom"],
-          1,
+          0,
           0.55,
           6,
           1.1,
           12,
           1.8,
         ],
-        "line-opacity": 0.7,
+        "line-opacity": 0.72,
       },
     },
     {
@@ -866,7 +865,7 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
           ["linear"],
           ["zoom"],
           0,
-          0.5,
+          0.6,
           5,
           0.95,
           10,
@@ -874,7 +873,7 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
           14,
           2.2,
         ],
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 0, 0.65, 4, 0.85],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 0, 0.75, 4, 0.88],
       },
     },
     {
@@ -1301,12 +1300,17 @@ function buildLayers(p: DetailPalette): LayerSpecification[] {
   ];
 }
 
+const styleCache = new Map<string, StyleSpecification>();
+
 export function detailStyle(
   classic: boolean,
   dark: boolean,
 ): StyleSpecification {
+  const key = `${classic}:${dark}`;
+  const cached = styleCache.get(key);
+  if (cached) return cached;
   const palette = selectPalette(classic, dark);
-  return {
+  const spec: StyleSpecification = {
     version: 8,
     name: palette.name,
     projection: { type: "globe" },
@@ -1320,4 +1324,6 @@ export function detailStyle(
     },
     layers: buildLayers(palette),
   };
+  styleCache.set(key, spec);
+  return spec;
 }

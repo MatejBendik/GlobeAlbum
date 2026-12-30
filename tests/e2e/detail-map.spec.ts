@@ -1,118 +1,14 @@
-import { readFileSync } from "node:fs";
 import {
   test as base,
   expect,
   type Locator,
   type Page,
-  type Route,
 } from "@playwright/test";
-
-const OPENFREEMAP_ORIGIN = "https://tiles.openfreemap.org";
-const CORS_HEADERS = { "access-control-allow-origin": "*" };
-const BLANK_PBF = Buffer.alloc(0);
-const TINY_PNG = readFileSync(new URL("../fixtures/tiny.png", import.meta.url));
-
-const MINIMAL_TILEJSON = {
-  tilejson: "3.0.0",
-  name: "OpenFreeMap test fixture",
-  scheme: "xyz",
-  tiles: [`${OPENFREEMAP_ORIGIN}/planet/{z}/{x}/{y}.pbf`],
-  minzoom: 0,
-  maxzoom: 14,
-  bounds: [-180, -85.0511, 180, 85.0511],
-  center: [2.3522, 48.8566, 6],
-  attribution: "© OpenFreeMap",
-  vector_layers: [
-    { id: "water", fields: {} },
-    { id: "waterway", fields: {} },
-    { id: "water_name", fields: {} },
-    { id: "landcover", fields: {} },
-    { id: "landuse", fields: {} },
-    { id: "park", fields: {} },
-    { id: "boundary", fields: {} },
-    { id: "transportation", fields: {} },
-    { id: "transportation_name", fields: {} },
-    { id: "building", fields: {} },
-    { id: "place", fields: {} },
-  ],
-};
-
-const MINIMAL_STYLE_JSON = {
-  version: 8,
-  name: "OpenFreeMap test style",
-  sources: {
-    openfreemap: {
-      type: "vector",
-      url: `${OPENFREEMAP_ORIGIN}/planet`,
-    },
-  },
-  glyphs: `${OPENFREEMAP_ORIGIN}/fonts/{fontstack}/{range}.pbf`,
-  layers: [
-    {
-      id: "background",
-      type: "background",
-      paint: { "background-color": "#f4f3ee" },
-    },
-  ],
-};
-
-async function fulfillOpenFreeMap(route: Route) {
-  const request = route.request();
-  if (request.method() === "OPTIONS") {
-    await route.fulfill({
-      status: 204,
-      headers: {
-        ...CORS_HEADERS,
-        "access-control-allow-methods": "GET, HEAD, OPTIONS",
-      },
-    });
-    return;
-  }
-
-  const { pathname } = new URL(request.url());
-  if (pathname.endsWith(".pbf") || pathname.endsWith(".mvt")) {
-    await route.fulfill({
-      status: 200,
-      headers: CORS_HEADERS,
-      contentType: "application/x-protobuf",
-      body: BLANK_PBF,
-    });
-    return;
-  }
-  if (pathname.endsWith(".png")) {
-    await route.fulfill({
-      status: 200,
-      headers: CORS_HEADERS,
-      contentType: "image/png",
-      body: TINY_PNG,
-    });
-    return;
-  }
-  if (pathname.startsWith("/sprites/") && pathname.endsWith(".json")) {
-    await route.fulfill({
-      status: 200,
-      headers: CORS_HEADERS,
-      contentType: "application/json",
-      body: "{}",
-    });
-    return;
-  }
-  if (pathname.startsWith("/styles/")) {
-    await route.fulfill({
-      status: 200,
-      headers: CORS_HEADERS,
-      contentType: "application/json",
-      body: JSON.stringify(MINIMAL_STYLE_JSON),
-    });
-    return;
-  }
-  await route.fulfill({
-    status: 200,
-    headers: CORS_HEADERS,
-    contentType: "application/json",
-    body: JSON.stringify(MINIMAL_TILEJSON),
-  });
-}
+import {
+  OPENFREEMAP_CORS_HEADERS,
+  OPENFREEMAP_ORIGIN,
+  stubOpenFreeMap,
+} from "./openfreemap-stub";
 
 type OpenFreeMapTracker = {
   requests: string[];
@@ -121,11 +17,7 @@ type OpenFreeMapTracker = {
 const test = base.extend<{ openFreeMap: OpenFreeMapTracker }>({
   openFreeMap: [
     async ({ context }, use) => {
-      const requests: string[] = [];
-      await context.route(`${OPENFREEMAP_ORIGIN}/**`, async (route) => {
-        requests.push(route.request().url());
-        await fulfillOpenFreeMap(route);
-      });
+      const requests = await stubOpenFreeMap(context);
       await use({ requests });
     },
     { auto: true },
@@ -166,8 +58,6 @@ function heroLocators(page: Page) {
     dotted: styles.getByRole("button", { name: "Dotted", exact: true }),
     minimal: styles.getByRole("button", { name: "Minimal", exact: true }),
     classic: styles.getByRole("button", { name: "Classic", exact: true }),
-    zoomToPlace: stage.getByRole("button", { name: "Zoom to place" }),
-    backToGlobe: stage.getByRole("button", { name: "Back to globe" }),
     resetGlobe: stage.getByRole("button", { name: "Reset globe view" }),
     zoomIn: stage.getByRole("button", { name: "Zoom in" }),
     zoomOut: stage.getByRole("button", { name: "Zoom out" }),
@@ -190,19 +80,12 @@ async function readZoom(detailMap: Locator) {
   return Number(raw);
 }
 
-async function readPostcardScale(globe: Locator) {
-  return globe.evaluate((element) =>
-    Number.parseFloat(
-      getComputedStyle(element).getPropertyValue("--postcard-scale"),
-    ),
-  );
-}
-
 async function expectDetailMapReady(
   hero: ReturnType<typeof heroLocators>,
   openFreeMap: OpenFreeMapTracker,
 ) {
   await expect(hero.detailMap).toBeVisible();
+  await expect(hero.detailMap).toHaveAttribute("data-ready", "true");
   const canvas = hero.detailMap.locator("canvas");
   await expect(canvas).toBeVisible();
   const canvasBox = await canvas.boundingBox();
@@ -211,15 +94,16 @@ async function expectDetailMapReady(
   expect(canvasBox!.height).toBeGreaterThan(0);
   await expect(hero.detailMap).toHaveAttribute("data-zoom", /^\d+(?:\.\d+)?$/);
   await expect(hero.detailMap.locator(".detail-error")).toHaveCount(0);
-  await expect(hero.backToGlobe).toBeVisible();
+  await expect(hero.detailMap.locator(".detail-loading")).toHaveCount(0);
   await expect(hero.zoomIn).toBeVisible();
   await expect(hero.zoomOut).toBeVisible();
+  await expect(hero.resetGlobe).toBeVisible();
   await expect(hero.parisPin).toBeVisible();
   await expect(hero.parisPin).toHaveClass(/\bdetail-pin\b/);
   await expect.poll(() => openFreeMap.requests.length).toBeGreaterThan(0);
 }
 
-test("makes no OpenFreeMap requests in Dotted style", async ({
+test("makes no OpenFreeMap requests in Dotted style and switches directly to the detailed globe in Minimal", async ({
   page,
   openFreeMap,
 }) => {
@@ -228,7 +112,6 @@ test("makes no OpenFreeMap requests in Dotted style", async ({
 
   const hero = await openHero(page);
   await expect(hero.dotted).toHaveAttribute("aria-pressed", "true");
-  await expect(hero.zoomToPlace).toHaveCount(0);
   await expect(hero.detailMap).toBeHidden();
 
   const stageBox = (await hero.stage.boundingBox())!;
@@ -245,17 +128,17 @@ test("makes no OpenFreeMap requests in Dotted style", async ({
   await expect(hero.detailMap).toBeHidden();
   expect(openFreeMap.requests).toEqual([]);
 
-  // Switching back to Dotted while the detail map is open closes it and stops tile requests.
+  // Switching to Minimal immediately renders the detailed MapLibre globe without a separate overview renderer.
   await hero.minimal.click();
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "atlas");
-  await hero.zoomToPlace.click();
   await expectDetailMapReady(hero, openFreeMap);
+  await expect(hero.detailMap).toHaveAttribute("data-globe-style", "atlas");
+  await expect(hero.stage.locator("canvas")).toHaveCount(1);
 
+  // Switching back to Dotted unmounts the vector globe and stops tile requests.
   await hero.dotted.click();
   await expect(hero.detailMap).toBeHidden();
   await expect(hero.globe).toHaveAttribute("data-globe-style", "dotted");
   await expect(hero.dotted).toHaveAttribute("aria-pressed", "true");
-  await expect(hero.zoomToPlace).toHaveCount(0);
 
   const countAfterReturnToDotted = openFreeMap.requests.length;
   await page.mouse.move(
@@ -271,7 +154,7 @@ test("makes no OpenFreeMap requests in Dotted style", async ({
   expect(errors).toEqual([]);
 });
 
-test("opens the detail map from Minimal, zooms via controls, and reopens the Paris gallery", async ({
+test("renders Minimal directly at overview zoom, zooms via controls, and reopens the Paris gallery", async ({
   page,
   openFreeMap,
 }) => {
@@ -281,9 +164,6 @@ test("opens the detail map from Minimal, zooms via controls, and reopens the Par
   const hero = await openHero(page);
   await hero.minimal.click();
   await expect(hero.minimal).toHaveAttribute("aria-pressed", "true");
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "atlas");
-
-  await hero.zoomToPlace.click();
   await expectDetailMapReady(hero, openFreeMap);
   await expect(hero.detailMap).toHaveAttribute("data-style", "atlas");
   await expect(hero.detailMap).toHaveAttribute("data-theme", "light");
@@ -297,7 +177,8 @@ test("opens the detail map from Minimal, zooms via controls, and reopens the Par
   expect(inside(pinBox!, mapBox!)).toBe(true);
 
   const baseZoom = await readZoom(hero.detailMap);
-  expect(baseZoom).toBeGreaterThan(0);
+  expect(baseZoom).toBeGreaterThanOrEqual(0.7);
+  expect(baseZoom).toBeLessThanOrEqual(2.5);
 
   await hero.zoomIn.click();
   await expect.poll(() => readZoom(hero.detailMap)).toBeGreaterThan(baseZoom);
@@ -306,7 +187,7 @@ test("opens the detail map from Minimal, zooms via controls, and reopens the Par
   await hero.zoomOut.click();
   await expect.poll(() => readZoom(hero.detailMap)).toBeLessThan(zoomedIn);
 
-  // Opening and closing the Paris gallery must keep the detail map active and allow reopening.
+  // Opening and closing the Paris gallery keeps the detailed globe active and allows reopening.
   const gallery = page.getByRole("dialog", { name: "Paris" });
   await hero.parisPin.click();
   await expect(gallery).toBeVisible();
@@ -322,16 +203,10 @@ test("opens the detail map from Minimal, zooms via controls, and reopens the Par
   await page.keyboard.press("Escape");
   await expect(gallery).toHaveCount(0);
   await expect(hero.detailMap).toBeVisible();
-
-  await hero.backToGlobe.click();
-  await expect(hero.detailMap).toBeHidden();
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "atlas");
-  await expect(hero.minimal).toHaveAttribute("aria-pressed", "true");
-  await expect(hero.zoomToPlace).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("supports Classic style, resets back to the overview globe, and retains theme and style", async ({
+test("supports Classic style, theme switching, and reset to overview zoom without remounting", async ({
   page,
   openFreeMap,
 }) => {
@@ -341,20 +216,17 @@ test("supports Classic style, resets back to the overview globe, and retains the
   const hero = await openHero(page);
   await hero.classic.click();
   await expect(hero.classic).toHaveAttribute("aria-pressed", "true");
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "orbit");
+  await expectDetailMapReady(hero, openFreeMap);
+  await expect(hero.detailMap).toHaveAttribute("data-style", "orbit");
+  await expect(hero.detailMap).toHaveAttribute("data-theme", "light");
 
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(hero.globe).toHaveAttribute("data-globe-theme", "dark");
-
-  await hero.zoomToPlace.click();
-  await expectDetailMapReady(hero, openFreeMap);
-  await expect(hero.detailMap).toHaveAttribute("data-style", "orbit");
   await expect(hero.detailMap).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(hero.detailMap).toHaveAttribute("data-globe-theme", "dark");
   await expect(hero.classic).toHaveAttribute("aria-pressed", "true");
 
-  // Switching style and theme while in the detail map updates it live and persists back on the globe.
+  // Switching style and theme updates the vector globe live without losing pins.
   await hero.minimal.click();
   await expect(hero.minimal).toHaveAttribute("aria-pressed", "true");
   await expect(hero.classic).toHaveAttribute("aria-pressed", "false");
@@ -367,51 +239,22 @@ test("supports Classic style, resets back to the overview globe, and retains the
   await expect(hero.detailMap).toHaveAttribute("data-theme", "light");
   await expect(hero.parisPin).toBeVisible();
 
-  await hero.backToGlobe.click();
-  await expect(hero.detailMap).toBeHidden();
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "atlas");
-  await expect(hero.globe).toHaveAttribute("data-globe-theme", "light");
-  await expect(hero.minimal).toHaveAttribute("aria-pressed", "true");
-
-  // Return to Classic + dark, zoom in, go back to globe, and reset to the overview distance.
   await hero.classic.click();
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "orbit");
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(hero.globe).toHaveAttribute("data-globe-theme", "dark");
+  await expect(hero.detailMap).toHaveAttribute("data-style", "orbit");
+  const overviewZoomValue = await readZoom(hero.detailMap);
 
-  await hero.zoomToPlace.click();
-  await expectDetailMapReady(hero, openFreeMap);
-  const initialZoom = await readZoom(hero.detailMap);
+  await hero.zoomIn.click();
   await hero.zoomIn.click();
   await expect
     .poll(() => readZoom(hero.detailMap))
-    .toBeGreaterThan(initialZoom);
-  const zoomedIn = await readZoom(hero.detailMap);
-
-  await hero.backToGlobe.click();
-  await expect(hero.detailMap).toBeHidden();
-  await expect(hero.resetGlobe).toBeVisible();
-  await expect.poll(() => readPostcardScale(hero.globe)).toBeGreaterThan(0.95);
-  const scaleAfterBack = await readPostcardScale(hero.globe);
+    .toBeGreaterThan(overviewZoomValue + 1);
 
   await hero.resetGlobe.click();
   await expect
-    .poll(() => readPostcardScale(hero.globe))
-    .toBeLessThan(scaleAfterBack - 0.1);
-  await expect(hero.detailMap).toBeHidden();
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "orbit");
-  await expect(hero.globe).toHaveAttribute("data-globe-theme", "dark");
-  await expect(hero.classic).toHaveAttribute("aria-pressed", "true");
-
-  // Re-entering after reset starts cleanly at the place zoom rather than the previous zoom level.
-  await hero.zoomToPlace.click();
-  await expectDetailMapReady(hero, openFreeMap);
+    .poll(() => readZoom(hero.detailMap))
+    .toBeCloseTo(overviewZoomValue, 1);
+  await expect(hero.detailMap).toBeVisible();
   await expect(hero.detailMap).toHaveAttribute("data-style", "orbit");
-  await expect(hero.detailMap).toHaveAttribute("data-theme", "dark");
-  expect(await readZoom(hero.detailMap)).toBeLessThan(zoomedIn);
-
-  await hero.backToGlobe.click();
-  await expect(hero.detailMap).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -431,33 +274,31 @@ test("keeps detail map controls and pins usable on a narrow mobile viewport", as
   };
 
   await tapOrClick(hero.minimal);
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "atlas");
-  await tapOrClick(hero.zoomToPlace);
   await expectDetailMapReady(hero, openFreeMap);
 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(mobileWidth);
 
-  const [stageBox, canvasBox, backBox, zoomInBox, zoomOutBox, pinBox] =
+  const [stageBox, canvasBox, resetBox, zoomInBox, zoomOutBox, pinBox] =
     await Promise.all([
       hero.stage.boundingBox(),
       hero.detailMap.locator("canvas").boundingBox(),
-      hero.backToGlobe.boundingBox(),
+      hero.resetGlobe.boundingBox(),
       hero.zoomIn.boundingBox(),
       hero.zoomOut.boundingBox(),
       hero.parisPin.boundingBox(),
     ]);
 
   expect(stageBox).not.toBeNull();
-  for (const box of [canvasBox, backBox, zoomInBox, zoomOutBox, pinBox]) {
+  for (const box of [canvasBox, resetBox, zoomInBox, zoomOutBox, pinBox]) {
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(-1);
     expect(box!.x + box!.width).toBeLessThanOrEqual(mobileWidth + 1);
     expect(inside(box!, stageBox!)).toBe(true);
   }
-  expect(overlaps(backBox!, zoomInBox!)).toBe(false);
-  expect(overlaps(backBox!, zoomOutBox!)).toBe(false);
+  expect(overlaps(resetBox!, zoomInBox!)).toBe(false);
+  expect(overlaps(resetBox!, zoomOutBox!)).toBe(false);
   expect(overlaps(zoomInBox!, zoomOutBox!)).toBe(false);
 
   const baseZoom = await readZoom(hero.detailMap);
@@ -477,41 +318,34 @@ test("keeps detail map controls and pins usable on a narrow mobile viewport", as
   await tapOrClick(gallery.getByRole("button", { name: "Close dialog" }));
   await expect(gallery).toHaveCount(0);
 
-  await tapOrClick(hero.backToGlobe);
-  await expect(hero.detailMap).toBeHidden();
-  await expect(hero.globe).toHaveAttribute("data-globe-style", "atlas");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(mobileWidth);
   expect(errors).toEqual([]);
 });
 
-test("wheel zoom over the selected pin enters regional detail and zooming out returns to the globe", async ({
+test("zooms smoothly via wheel without switching renderers and resets cleanly", async ({
   page,
+  openFreeMap,
 }) => {
   const hero = await openHero(page);
   await hero.minimal.click();
-  const pin = hero.globe
-    .getByRole("button", { name: "Open Paris gallery" })
-    .locator(".marker-core");
-  await expect(pin).toBeVisible();
-  await pin.hover();
-  await expect
-    .poll(
-      async () => {
-        if (await hero.detailMap.count()) return true;
-        await page.mouse.wheel(0, -500);
-        return false;
-      },
-      { intervals: [160], timeout: 15000 },
-    )
-    .toBe(true);
-  await expect(hero.detailMap).toHaveAttribute("data-zoom", /^[3-6]\./);
-  for (let i = 0; i < 5 && (await hero.detailMap.count()); i++) {
-    await hero.zoomOut.click();
+  await expectDetailMapReady(hero, openFreeMap);
+
+  const startZoom = await readZoom(hero.detailMap);
+  const stageBox = (await hero.stage.boundingBox())!;
+  await page.mouse.move(
+    stageBox.x + stageBox.width / 2,
+    stageBox.y + stageBox.height / 2,
+  );
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.wheel(0, -350);
   }
-  await expect(hero.detailMap).toHaveCount(0);
-  await expect(hero.zoomToPlace).toBeVisible();
+  await expect.poll(() => readZoom(hero.detailMap)).toBeGreaterThan(startZoom);
+  await expect(hero.stage.locator("canvas")).toHaveCount(1);
+
+  await hero.resetGlobe.click();
+  await expect.poll(() => readZoom(hero.detailMap)).toBeCloseTo(startZoom, 1);
 });
 
 test("recovers from a tile service failure without losing gallery access", async ({
@@ -524,13 +358,12 @@ test("recovers from a tile service failure without losing gallery access", async
     (route) =>
       route.fulfill({
         status: 503,
-        headers: CORS_HEADERS,
+        headers: OPENFREEMAP_CORS_HEADERS,
         body: "Unavailable",
       }),
     { times: 1 },
   );
   await hero.classic.click();
-  await hero.zoomToPlace.click();
   await expect(hero.detailMap.getByRole("status")).toContainText(
     "Map detail unavailable",
   );
@@ -546,13 +379,13 @@ test("keeps a single detail map through repeated style changes and street zoom",
 }) => {
   const hero = await openHero(page);
   await hero.minimal.click();
-  await hero.zoomToPlace.focus();
-  await page.keyboard.press("Enter");
   await expectDetailMapReady(hero, openFreeMap);
   const canvas = hero.detailMap.locator("canvas");
-  await expect(canvas).toBeFocused();
-  for (let i = 0; i < 7; i++) await hero.zoomIn.click();
+  const startZoom = await readZoom(hero.detailMap);
+
+  for (let i = 0; i < 18; i++) await hero.zoomIn.click();
   await expect(hero.detailMap).toHaveAttribute("data-zoom", "18.00");
+
   for (let i = 0; i < 3; i++) {
     await hero.classic.click();
     await hero.minimal.click();
@@ -563,9 +396,10 @@ test("keeps a single detail map through repeated style changes and street zoom",
   expect(
     openFreeMap.requests.filter((url) => url.endsWith("/planet")),
   ).toHaveLength(1);
+
   await hero.resetGlobe.click();
-  await expect(hero.detailMap).toHaveCount(0);
-  await expect(hero.zoomToPlace).toBeFocused();
+  await expect.poll(() => readZoom(hero.detailMap)).toBeCloseTo(startZoom, 1);
+  await expect(canvas).toHaveCount(1);
 });
 
 test("offers retry when metadata succeeds but every vector tile fails", async ({
@@ -575,15 +409,18 @@ test("offers retry when metadata succeeds but every vector tile fails", async ({
   const hero = await openHero(page);
   const pattern = OPENFREEMAP_ORIGIN + "/planet/**/*.pbf";
   await page.route(pattern, (route) =>
-    route.fulfill({ status: 503, headers: CORS_HEADERS, body: "Unavailable" }),
+    route.fulfill({
+      status: 503,
+      headers: OPENFREEMAP_CORS_HEADERS,
+      body: "Unavailable",
+    }),
   );
   await hero.minimal.click();
-  await hero.zoomToPlace.click();
   await expect(hero.detailMap.getByRole("status")).toContainText(
     "Map detail unavailable",
   );
   await page.unroute(pattern);
   await hero.detailMap.getByRole("button", { name: "Retry" }).click();
   await expectDetailMapReady(hero, openFreeMap);
-  await expect(hero.detailMap.getByRole("status")).toHaveCount(0);
+  await expect(hero.detailMap.locator(".detail-error")).toHaveCount(0);
 });

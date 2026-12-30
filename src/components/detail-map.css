@@ -2,13 +2,18 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: var(--page);
+  background: transparent;
   isolation: isolate;
   container: detail / size;
 }
 .detail-surface {
   width: 100%;
   height: 100%;
+}
+.detail-map .detail-loading {
+  z-index: 4;
+  background: var(--page);
+  pointer-events: none;
 }
 .detail-actions {
   position: absolute;
@@ -52,12 +57,25 @@
   min-width: 22px;
   min-height: 22px;
 }
+.detail-pin-fallback {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  padding: 0;
+}
+.detail-pin-selected {
+  z-index: 2;
+  box-shadow:
+    0 0 0 2px var(--album-focus),
+    0 3px 10px #0005;
+}
 .detail-pin img {
   height: 36px;
   width: 36px;
   object-fit: cover;
   border-radius: 7px;
   pointer-events: none;
+  display: block;
 }
 .detail-pin::after {
   content: "";
@@ -71,9 +89,12 @@
   border: 2px solid white;
   transform: translate(-50%, 2px);
 }
+.detail-pin-fallback::after {
+  display: none;
+}
 .detail-pin:hover,
 .detail-pin:focus-visible {
-  z-index: 1;
+  z-index: 3;
   outline: 2px solid var(--album-focus);
 }
 .detail-map .maplibregl-ctrl-attrib {
@@ -107,7 +128,7 @@
   background: var(--control);
   padding: 3px 6px;
 }
-.hero-map:has(.detail-map) .hero-map-heading {
+.hero-map:has(.detail-map[data-zoomed="true"]) .hero-map-heading {
   display: none;
 }
 .detail-pin.maplibregl-marker-covered {

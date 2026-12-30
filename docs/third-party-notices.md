@@ -64,4 +64,4 @@ Primary sources verified 2026-11-30.
 ## Detailed maps
 
 MapLibre GL JS is distributed under BSD-3-Clause. See the [bundled license and dependency notices](../public/maplibre-license.txt).
-The detailed view uses [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Attribution is available inside the map.
+Minimal and Classic globes use [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Attribution is available inside the map.
