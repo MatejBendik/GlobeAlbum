@@ -1,0 +1,136 @@
+.globe-stage > .detail-map {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--page);
+  isolation: isolate;
+  container: detail / size;
+}
+.detail-surface {
+  width: 100%;
+  height: 100%;
+}
+.detail-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 48px;
+  z-index: 3;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--control);
+  box-shadow: 0 2px 9px #0001;
+}
+.detail-actions button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+.detail-actions svg {
+  width: 18px;
+}
+.detail-actions button + button {
+  border-top: 1px solid var(--line);
+}
+.detail-actions button:hover {
+  background: var(--surface-soft);
+}
+.detail-actions button:focus-visible {
+  outline-offset: -3px;
+}
+.detail-pin {
+  background: var(--album-accent);
+  padding: 3px;
+  border: 2px solid white;
+  box-shadow: 0 2px 7px #0004;
+  border-radius: 12px;
+  margin-top: -5px;
+  min-width: 22px;
+  min-height: 22px;
+}
+.detail-pin img {
+  height: 36px;
+  width: 36px;
+  object-fit: cover;
+  border-radius: 7px;
+  pointer-events: none;
+}
+.detail-pin::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--album-accent);
+  border: 2px solid white;
+  transform: translate(-50%, 2px);
+}
+.detail-pin:hover,
+.detail-pin:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--album-focus);
+}
+.detail-map .maplibregl-ctrl-attrib {
+  font-size: 11px;
+  color: #242424;
+  background: #fffffff5;
+}
+.detail-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.detail-error {
+  z-index: 3;
+  position: absolute;
+  left: 8px;
+  bottom: 36px;
+  max-width: calc(100% - 75px);
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--surface);
+  font-size: 13px;
+  border-radius: 8px;
+}
+.detail-error button {
+  text-decoration: underline;
+}
+.embed-viewer:has(.detail-map) .embed-attribution {
+  left: 10px;
+  right: auto;
+  bottom: 8px;
+  z-index: 3;
+  background: var(--control);
+  padding: 3px 6px;
+}
+.hero-map:has(.detail-map) .hero-map-heading {
+  display: none;
+}
+.detail-pin.maplibregl-marker-covered {
+  visibility: hidden;
+}
+@container detail (width < 470px) or (height < 310px) {
+  .detail-actions {
+    bottom: 64px;
+    right: 6px;
+  }
+  .detail-actions button {
+    height: 36px;
+    width: 36px;
+  }
+}
+
+@container detail (height < 225px) {
+  .detail-actions {
+    display: flex;
+    bottom: auto;
+    top: 6px;
+    right: 6px;
+  }
+  .detail-actions button + button {
+    border: 0;
+  }
+}

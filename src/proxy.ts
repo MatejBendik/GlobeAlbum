@@ -15,6 +15,7 @@ const sessionMiddleware = auth.middleware({
     "/api",
     "/land-dots.json",
     "/atlas-countries.geojson",
+    "/maplibre-license.txt",
   ],
 });
 

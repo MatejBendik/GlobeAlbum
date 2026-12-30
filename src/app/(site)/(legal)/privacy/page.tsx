@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <article className="legal-document">
       <h1>Privacy Policy</h1>
       <p className="legal-date">
-        Updated <time dateTime="2026-11-10">10 November 2026</time>
+        Updated <time dateTime="2026-12-30">30 December 2026</time>
       </p>
       <p>
         {operatorName}, an individual based in Slovakia, operates GlobeAlbum and
@@ -113,6 +113,17 @@ export default function PrivacyPage() {
           map, your browser requests map tiles from OpenStreetMap. These
           requests can share connection details such as your IP address with
           OpenStreetMap.
+        </li>
+        <li>
+          When you zoom into a Minimal or Classic globe, including an embedded
+          globe, your browser requests map tiles and fonts from OpenFreeMap.
+          OpenFreeMap receives your IP address and can infer the area you are
+          viewing from the requested tiles. These requests do not include your
+          photos, captions or account details. See the{" "}
+          <a href="https://openfreemap.org/privacy/">
+            OpenFreeMap privacy policy
+          </a>{" "}
+          for how it handles requests.
         </li>
       </ul>
       <p>

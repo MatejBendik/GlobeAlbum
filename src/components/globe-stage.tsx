@@ -7,7 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Globe2, LocateFixed, Pause, Play, List } from "lucide-react";
+import { Globe2, LocateFixed, Pause, Play, List, ZoomIn } from "lucide-react";
+import { placeView, type DetailView } from "@/lib/detail-camera";
 import type { GlobeStyle } from "@/lib/globe-style";
 import type { PlaceDto } from "@/lib/types";
 import { Button } from "./ui/button";
@@ -51,6 +52,14 @@ function loadAtlasCountries(): Promise<AtlasCountry[]> {
   return countriesRequest;
 }
 
+const DetailMap = dynamic(() => import("./detail-map"), {
+  ssr: false,
+  loading: () => (
+    <div className="globe-loading detail-loading" role="status">
+      Loading detailed map…
+    </div>
+  ),
+});
 const Renderer = dynamic(() => import("./globe-renderer"), {
   ssr: false,
   loading: () => (
@@ -93,7 +102,53 @@ export function GlobeStage({
   const [reducedMotion, setReducedMotion] = useState(true);
   const [rotationOverride, setRotationOverride] = useState<boolean>();
   const rotating = rotationOverride ?? !reducedMotion;
+  const [detail, setDetail] = useState<DetailView>();
+  const [returnView, setReturnView] = useState<DetailView>();
+  const [lastPlace, setLastPlace] = useState<string>();
+  const latestView = useRef<DetailView | undefined>(undefined);
+  const rememberView = useCallback((v: DetailView) => {
+    latestView.current = v;
+  }, []);
+  const detailed = globeStyle !== "dotted" && detail;
+  const target =
+    places.find((p) => p.id === (selectedId ?? lastPlace)) ??
+    places.find((p) => p.coverUrl) ??
+    places[0];
+  const select = useCallback(
+    (id: string) => {
+      setLastPlace(id);
+      onSelect(id);
+    },
+    [onSelect],
+  );
+  const openDetail = useCallback((view: DetailView) => {
+    setRotationOverride(false);
+    latestView.current = view;
+    setDetail(view);
+  }, []);
+  const closeDetail = useCallback((view: DetailView) => {
+    setReturnView(view);
+    setDetail(undefined);
+  }, []);
+  const focus = useEffectEvent((placeId: string) => {
+    const place = places.find((p) => p.id === placeId);
+    if (supported !== false && place && globeStyle !== "dotted")
+      openDetail(placeView(place));
+  });
+  useEffect(() => {
+    if (focusRequest) focus(focusRequest.placeId);
+  }, [focusRequest]);
+  useEffect(() => {
+    if (globeStyle === "dotted" && detail)
+      closeDetail(latestView.current ?? detail);
+  }, [globeStyle, detail, closeDetail]);
   const [reset, setReset] = useState(0);
+  function resetView() {
+    setReturnView(undefined);
+    setDetail(undefined);
+    setRotationOverride(false);
+    setReset((value) => value + 1);
+  }
   const [inView, setInView] = useState(true);
   const [documentVisible, setDocumentVisible] = useState(true);
   const notifyUnavailable = useEffectEvent(() => onUnavailable?.());
@@ -196,23 +251,33 @@ export function GlobeStage({
     >
       <div className="globe-glow" />
       {supported && size.width > 0 ? (
-        <Renderer
-          {...size}
-          reset={reset}
-          places={places}
-          globeStyle={globeStyle}
-          embedded={embedded}
-          selectedId={selectedId}
-          focusRequest={focusRequest}
-          onSelect={onSelect}
-          rotating={rotating && !pauseRotation}
-          active={inView && documentVisible && !renderPaused}
-          rendererConfig={rendererConfig}
-          onRendererMount={handleRendererMount}
-          initialCountries={countriesCache ?? undefined}
-          loadCountries={loadAtlasCountries}
-          onFailure={handleFailure}
-        />
+        <>
+          <div
+            className="overview-layer"
+            inert={!!detailed}
+            aria-hidden={!!detailed}
+          >
+            <Renderer
+              {...size}
+              reset={reset}
+              places={places}
+              globeStyle={globeStyle}
+              embedded={embedded}
+              selectedId={selectedId}
+              focusRequest={globeStyle === "dotted" ? focusRequest : undefined}
+              onSelect={select}
+              onDetail={openDetail}
+              returnView={returnView}
+              rotating={rotating && !pauseRotation}
+              active={inView && documentVisible && !renderPaused && !detailed}
+              rendererConfig={rendererConfig}
+              onRendererMount={handleRendererMount}
+              initialCountries={countriesCache ?? undefined}
+              loadCountries={loadAtlasCountries}
+              onFailure={handleFailure}
+            />
+          </div>
+        </>
       ) : supported === false ? (
         <div className="globe-unavailable">
           <Globe2 size={64} strokeWidth={0.6} />
@@ -225,7 +290,19 @@ export function GlobeStage({
           <div className="globe-loading-sphere" />
         </div>
       )}
-      {!embedded && (!hero || supported) && (
+      {detailed && (
+        <DetailMap
+          view={detailed}
+          selectedId={selectedId ?? lastPlace}
+          onMove={rememberView}
+          classic={globeStyle === "orbit"}
+          places={places}
+          onSelect={select}
+          onBack={closeDetail}
+          onReset={resetView}
+        />
+      )}
+      {!detailed && !embedded && (!hero || supported) && (
         <div className="globe-controls">
           <Button
             variant="ghost"
@@ -237,21 +314,30 @@ export function GlobeStage({
             {rotating ? <Pause /> : <Play />}
           </Button>
           <span />
+          {supported && globeStyle !== "dotted" && target && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="stage-button"
+              aria-label="Zoom to place"
+              title={`Zoom to ${target.name}`}
+              onClick={() => openDetail(placeView(target))}
+            >
+              <ZoomIn />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
             className="stage-button"
             aria-label="Reset globe view"
-            onClick={() => {
-              setRotationOverride(false);
-              setReset((value) => value + 1);
-            }}
+            onClick={resetView}
           >
             <LocateFixed />
           </Button>
         </div>
       )}
-      {!hero && !embedded && (
+      {!detailed && !hero && !embedded && (
         <>
           <div className="stage-topline">
             <span>
