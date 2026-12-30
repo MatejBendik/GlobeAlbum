@@ -47,6 +47,7 @@ function findLayer(
 function evaluateTextField(
   layer: SymbolLayerSpecification,
   properties: Record<string, string | number | undefined>,
+  isSupportedScript = (_text: string) => true,
 ): string {
   const field = layer.layout?.["text-field"];
   expect(field).toBeDefined();
@@ -64,7 +65,7 @@ function evaluateTextField(
     if (value !== undefined) cleanProps[key] = value;
   }
   const result = parsed.value.evaluate(
-    { zoom: 10 },
+    { zoom: 10, isSupportedScript },
     {
       type: 1,
       properties: cleanProps,
@@ -133,6 +134,13 @@ describe("detailStyle", () => {
       style.layers,
       DETAIL_LABEL_LAYER_IDS.city,
     ) as SymbolLayerSpecification;
+    expect(
+      evaluateTextField(
+        cityLayer,
+        { name: "القاهرة", "name:nonlatin": "القاهرة", "name:latin": "Cairo" },
+        () => false,
+      ),
+    ).toBe("Cairo");
     const townLayer = findLayer(
       style.layers,
       DETAIL_LABEL_LAYER_IDS.town,

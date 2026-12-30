@@ -539,3 +539,51 @@ test("recovers from a tile service failure without losing gallery access", async
   await hero.parisPin.click();
   await expect(page.getByRole("dialog", { name: "Paris" })).toBeVisible();
 });
+
+test("keeps a single detail map through repeated style changes and street zoom", async ({
+  page,
+  openFreeMap,
+}) => {
+  const hero = await openHero(page);
+  await hero.minimal.click();
+  await hero.zoomToPlace.focus();
+  await page.keyboard.press("Enter");
+  await expectDetailMapReady(hero, openFreeMap);
+  const canvas = hero.detailMap.locator("canvas");
+  await expect(canvas).toBeFocused();
+  for (let i = 0; i < 7; i++) await hero.zoomIn.click();
+  await expect(hero.detailMap).toHaveAttribute("data-zoom", "18.00");
+  for (let i = 0; i < 3; i++) {
+    await hero.classic.click();
+    await hero.minimal.click();
+  }
+  await expect(canvas).toHaveCount(1);
+  await expect(hero.detailMap).toHaveAttribute("data-zoom", "18.00");
+  await expect(hero.parisPin).toBeVisible();
+  expect(
+    openFreeMap.requests.filter((url) => url.endsWith("/planet")),
+  ).toHaveLength(1);
+  await hero.resetGlobe.click();
+  await expect(hero.detailMap).toHaveCount(0);
+  await expect(hero.zoomToPlace).toBeFocused();
+});
+
+test("offers retry when metadata succeeds but every vector tile fails", async ({
+  page,
+  openFreeMap,
+}) => {
+  const hero = await openHero(page);
+  const pattern = OPENFREEMAP_ORIGIN + "/planet/**/*.pbf";
+  await page.route(pattern, (route) =>
+    route.fulfill({ status: 503, headers: CORS_HEADERS, body: "Unavailable" }),
+  );
+  await hero.minimal.click();
+  await hero.zoomToPlace.click();
+  await expect(hero.detailMap.getByRole("status")).toContainText(
+    "Map detail unavailable",
+  );
+  await page.unroute(pattern);
+  await hero.detailMap.getByRole("button", { name: "Retry" }).click();
+  await expectDetailMapReady(hero, openFreeMap);
+  await expect(hero.detailMap.getByRole("status")).toHaveCount(0);
+});
