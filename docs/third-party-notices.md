@@ -60,3 +60,8 @@ Primary sources verified 2026-11-30.
 - [Bricolage Grotesque upstream repository](https://github.com/ateliertriay/bricolage)
 - [Google Fonts distribution and license](https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque)
 - [Next.js local font documentation](https://nextjs.org/docs/app/getting-started/fonts#local-fonts)
+
+## Detailed maps
+
+MapLibre GL JS is distributed under BSD-3-Clause. See the [bundled license and dependency notices](../public/maplibre-license.txt).
+The detailed view uses [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Attribution is available inside the map.

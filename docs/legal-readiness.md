@@ -49,3 +49,12 @@ Primary sources verified on 2026-11-07:
 - [Digital Services Act, especially Articles 11–17](https://eur-lex.europa.eu/eli/reg/2022/2065/oj)
 - [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy)
 - [Vercel DPA](https://vercel.com/legal/dpa), [Neon platform terms](https://neon.com/platform-terms) and [Cloudflare DPA](https://www.cloudflare.com/cloudflare-customer-dpa/)
+
+## Detailed map requests
+
+Reviewed on 2026-12-30. Zooming into Minimal and Classic uses OpenFreeMap
+through the browser, including on embedded globes. The requested tile coordinates
+reveal the viewed area. The provider operates independently and uses Cloudflare
+and Hetzner. Review the [provider policy](https://openfreemap.org/privacy/)
+and [research notes](research/detailed-globe.md) before beta. The privacy notice
+describes the request. No account data or album media is sent to the tile service.
