@@ -56,7 +56,7 @@ function heroLocators(page: Page) {
     detailMap,
     styles,
     dotted: styles.getByRole("button", { name: "Dotted", exact: true }),
-    minimal: styles.getByRole("button", { name: "Minimal", exact: true }),
+    grayscale: styles.getByRole("button", { name: "Grayscale", exact: true }),
     classic: styles.getByRole("button", { name: "Classic", exact: true }),
     resetGlobe: stage.getByRole("button", { name: "Reset globe view" }),
     zoomIn: stage.getByRole("button", { name: "Zoom in" }),
@@ -103,7 +103,7 @@ async function expectDetailMapReady(
   await expect.poll(() => openFreeMap.requests.length).toBeGreaterThan(0);
 }
 
-test("makes no OpenFreeMap requests in Dotted style and switches directly to the detailed globe in Minimal", async ({
+test("makes no OpenFreeMap requests in Dotted style and switches directly to the detailed globe in Grayscale", async ({
   page,
   openFreeMap,
 }) => {
@@ -128,8 +128,8 @@ test("makes no OpenFreeMap requests in Dotted style and switches directly to the
   await expect(hero.detailMap).toBeHidden();
   expect(openFreeMap.requests).toEqual([]);
 
-  // Switching to Minimal immediately renders the detailed MapLibre globe without a separate overview renderer.
-  await hero.minimal.click();
+  // Switching to Grayscale immediately renders the detailed MapLibre globe without a separate overview renderer.
+  await hero.grayscale.click();
   await expectDetailMapReady(hero, openFreeMap);
   await expect(hero.detailMap).toHaveAttribute("data-globe-style", "atlas");
   await expect(hero.stage.locator("canvas")).toHaveCount(1);
@@ -154,7 +154,7 @@ test("makes no OpenFreeMap requests in Dotted style and switches directly to the
   expect(errors).toEqual([]);
 });
 
-test("renders Minimal directly at overview zoom, zooms via controls, and reopens the Paris gallery", async ({
+test("renders Grayscale directly at overview zoom, zooms via controls, and reopens the Paris gallery", async ({
   page,
   openFreeMap,
 }) => {
@@ -162,8 +162,8 @@ test("renders Minimal directly at overview zoom, zooms via controls, and reopens
   page.on("pageerror", (error) => errors.push(error.message));
 
   const hero = await openHero(page);
-  await hero.minimal.click();
-  await expect(hero.minimal).toHaveAttribute("aria-pressed", "true");
+  await hero.grayscale.click();
+  await expect(hero.grayscale).toHaveAttribute("aria-pressed", "true");
   await expectDetailMapReady(hero, openFreeMap);
   await expect(hero.detailMap).toHaveAttribute("data-style", "atlas");
   await expect(hero.detailMap).toHaveAttribute("data-theme", "light");
@@ -227,8 +227,8 @@ test("supports Classic style, theme switching, and reset to overview zoom withou
   await expect(hero.classic).toHaveAttribute("aria-pressed", "true");
 
   // Switching style and theme updates the vector globe live without losing pins.
-  await hero.minimal.click();
-  await expect(hero.minimal).toHaveAttribute("aria-pressed", "true");
+  await hero.grayscale.click();
+  await expect(hero.grayscale).toHaveAttribute("aria-pressed", "true");
   await expect(hero.classic).toHaveAttribute("aria-pressed", "false");
   await expect(hero.detailMap).toHaveAttribute("data-style", "atlas");
   await expect(hero.detailMap).toHaveAttribute("data-theme", "dark");
@@ -273,7 +273,7 @@ test("keeps detail map controls and pins usable on a narrow mobile viewport", as
     else await locator.click();
   };
 
-  await tapOrClick(hero.minimal);
+  await tapOrClick(hero.grayscale);
   await expectDetailMapReady(hero, openFreeMap);
 
   expect(
@@ -329,7 +329,7 @@ test("zooms smoothly via wheel without switching renderers and resets cleanly", 
   openFreeMap,
 }) => {
   const hero = await openHero(page);
-  await hero.minimal.click();
+  await hero.grayscale.click();
   await expectDetailMapReady(hero, openFreeMap);
 
   const startZoom = await readZoom(hero.detailMap);
@@ -378,7 +378,7 @@ test("keeps a single detail map through repeated style changes and street zoom",
   openFreeMap,
 }) => {
   const hero = await openHero(page);
-  await hero.minimal.click();
+  await hero.grayscale.click();
   await expectDetailMapReady(hero, openFreeMap);
   const canvas = hero.detailMap.locator("canvas");
   const startZoom = await readZoom(hero.detailMap);
@@ -388,7 +388,7 @@ test("keeps a single detail map through repeated style changes and street zoom",
 
   for (let i = 0; i < 3; i++) {
     await hero.classic.click();
-    await hero.minimal.click();
+    await hero.grayscale.click();
   }
   await expect(canvas).toHaveCount(1);
   await expect(hero.detailMap).toHaveAttribute("data-zoom", "18.00");
@@ -415,7 +415,7 @@ test("offers retry when metadata succeeds but every vector tile fails", async ({
       body: "Unavailable",
     }),
   );
-  await hero.minimal.click();
+  await hero.grayscale.click();
   await expect(hero.detailMap.getByRole("status")).toContainText(
     "Map detail unavailable",
   );

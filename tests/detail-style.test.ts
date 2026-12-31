@@ -18,13 +18,15 @@ import {
   detailStyle,
 } from "../src/lib/detail-style";
 
+import { GLOBE_STYLE_OPTIONS, GLOBE_STYLES } from "../src/lib/globe-style";
+
 const VARIANTS: Array<{
   label: string;
   classic: boolean;
   dark: boolean;
 }> = [
-  { label: "minimal light", classic: false, dark: false },
-  { label: "minimal dark", classic: false, dark: true },
+  { label: "grayscale light", classic: false, dark: false },
+  { label: "grayscale dark", classic: false, dark: true },
   { label: "classic light", classic: true, dark: false },
   { label: "classic dark", classic: true, dark: true },
 ];
@@ -288,11 +290,21 @@ describe("detailStyle", () => {
     );
   });
 
-  it("differentiates Minimal and Classic palettes across light and dark modes", () => {
-    const minimalLight = detailStyle(false, false);
-    const minimalDark = detailStyle(false, true);
+  it("differentiates Grayscale and Classic palettes across light and dark modes", () => {
+    const grayscaleLight = detailStyle(false, false);
+    const grayscaleDark = detailStyle(false, true);
     const classicLight = detailStyle(true, false);
     const classicDark = detailStyle(true, true);
+
+    expect(grayscaleLight.name).toBe("GlobeAlbum Grayscale Light");
+    expect(grayscaleDark.name).toBe("GlobeAlbum Grayscale Dark");
+    expect(classicLight.name).toBe("GlobeAlbum Classic Light");
+    expect(classicDark.name).toBe("GlobeAlbum Classic Dark");
+
+    expect(GLOBE_STYLES).toEqual(["dotted", "atlas", "orbit"]);
+    expect(GLOBE_STYLE_OPTIONS.dotted.name).toBe("Dotted");
+    expect(GLOBE_STYLE_OPTIONS.atlas.name).toBe("Grayscale");
+    expect(GLOBE_STYLE_OPTIONS.orbit.name).toBe("Classic");
 
     const bgColor = (style: ReturnType<typeof detailStyle>) => {
       const bg = findLayer(style.layers, "background");
@@ -304,23 +316,23 @@ describe("detailStyle", () => {
     };
 
     const backgrounds = new Set([
-      bgColor(minimalLight),
-      bgColor(minimalDark),
+      bgColor(grayscaleLight),
+      bgColor(grayscaleDark),
       bgColor(classicLight),
       bgColor(classicDark),
     ]);
     expect(backgrounds.size).toBe(4);
 
     const waters = new Set([
-      waterColor(minimalLight),
-      waterColor(minimalDark),
+      waterColor(grayscaleLight),
+      waterColor(grayscaleDark),
       waterColor(classicLight),
       waterColor(classicDark),
     ]);
     expect(waters.size).toBe(4);
 
-    // Minimal light keeps a bright white land canvas; Classic light uses muted natural green land and blue water.
-    expect(bgColor(minimalLight)).toBe("#ffffff");
+    // Grayscale light keeps a bright white land canvas; Classic light uses muted natural green land and blue water.
+    expect(bgColor(grayscaleLight)).toBe("#ffffff");
     expect(bgColor(classicLight)).toBe("#d7e4d1");
     expect(waterColor(classicLight)).toBe("#b6d6e4");
   });

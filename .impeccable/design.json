@@ -304,7 +304,7 @@
       },
       "style-label": {
         "displayName": "Style label",
-        "purpose": "Dotted, Minimal and Classic controls."
+        "purpose": "Dotted, Grayscale and Classic controls."
       }
     },
     "motion": [
@@ -350,7 +350,7 @@
       "kind": "chip",
       "refersTo": "globe-style",
       "description": "Three style choices with circular swatches and a citron pressed state.",
-      "html": "<div class=\"ds-style-options\" role=\"group\" aria-label=\"Preview globe style\"><button class=\"ds-style\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-style-swatch\" data-style=\"dotted\" aria-hidden=\"true\"></span>Dotted</button><button class=\"ds-style\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-style-swatch\" data-style=\"atlas\" aria-hidden=\"true\"></span>Minimal</button><button class=\"ds-style\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-style-swatch\" data-style=\"orbit\" aria-hidden=\"true\"></span>Classic</button></div>",
+      "html": "<div class=\"ds-style-options\" role=\"group\" aria-label=\"Preview globe style\"><button class=\"ds-style\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-style-swatch\" data-style=\"dotted\" aria-hidden=\"true\"></span>Dotted</button><button class=\"ds-style\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-style-swatch\" data-style=\"atlas\" aria-hidden=\"true\"></span>Grayscale</button><button class=\"ds-style\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-style-swatch\" data-style=\"orbit\" aria-hidden=\"true\"></span>Classic</button></div>",
       "css": ".ds-style-options { display: flex; flex-wrap: wrap; gap: 5px; } .ds-style { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding-inline: 9px; border: 1px solid var(--landing-line, #d7ded2); border-radius: 8px; background: var(--landing-paper, #f9f9f3); color: var(--landing-ink, #1b2c25); font-family: var(--font-sans, Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); font-size: 12px; font-weight: 580; } .ds-style:hover { background: var(--landing-map, #e7eee4); } .ds-style[aria-pressed=\"true\"] { border-color: transparent; background: var(--landing-accent, #e3ee9c); color: var(--landing-accent-ink, #253327); } .ds-style:focus-visible { outline: 2px solid var(--landing-focus, #427857); outline-offset: 3px; } .ds-style-swatch { box-sizing: border-box; flex: 0 0 17px; height: 17px; border: 1px solid var(--line, #e0e3da); border-radius: 50%; box-shadow: inset 0 -5px 7px #0002; background: radial-gradient(var(--muted, #7c857c) .65px, transparent .85px) 0 0 / 4px 4px var(--canvas, #f5f5ef); } .ds-style-swatch[data-style=\"atlas\"] { background: radial-gradient(ellipse at 29% 20%, transparent 30%, #8c8c8c 31% 34%, transparent 36%), radial-gradient(ellipse at 76% 78%, transparent 29%, #8c8c8c 30% 33%, transparent 35%), var(--surface, #fff); } .ds-style-swatch[data-style=\"orbit\"] { background: radial-gradient(ellipse at 33% 25%, #a5c3a0 27%, transparent 30%), radial-gradient(ellipse at 65% 67%, #a5c3a0 28%, transparent 31%), #d4e9e9; } :host-context([data-theme=\"dark\"]) .ds-style-swatch[data-style=\"orbit\"] { background: radial-gradient(ellipse at 33% 25%, #63856b 27%, transparent 30%), radial-gradient(ellipse at 65% 67%, #63856b 28%, transparent 31%), #182c32; } @media (max-width: 760px) { .ds-style-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .ds-style { padding-inline: 3px; } }"
     },
     {
