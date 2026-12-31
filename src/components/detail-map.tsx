@@ -447,6 +447,7 @@ export default function DetailMap({
       if (!map || interactingRef.current || map.isMoving()) return;
       if (map.getZoom() >= 3.5) return;
       const center = map.getCenter();
+      // Advance longitude eastward so visible places move right-to-left on screen.
       const rawLng = center.lng + (dt / 1000) * 2.4;
       const nextLng = ((((rawLng + 180) % 360) + 360) % 360) - 180;
       map.setCenter([nextLng, center.lat]);
