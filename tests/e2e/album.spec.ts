@@ -906,7 +906,7 @@ test("renders the landing page and example without horizontal overflow", async (
   const globe = preview.locator("[data-globe-style]");
   const styles = preview.getByRole("group", { name: "Preview globe style" });
   const dotted = styles.getByRole("button", { name: "Dotted" });
-  const minimal = styles.getByRole("button", { name: "Minimal" });
+  const grayscale = styles.getByRole("button", { name: "Grayscale" });
   const classic = styles.getByRole("button", { name: "Classic" });
   await expect(globe).toHaveAttribute("data-globe-style", "dotted");
   await expect(dotted).toHaveAttribute("aria-pressed", "true");
@@ -938,7 +938,7 @@ test("renders the landing page and example without horizontal overflow", async (
 
     const [first, middle, last] = await Promise.all([
       dotted.boundingBox(),
-      minimal.boundingBox(),
+      grayscale.boundingBox(),
       classic.boundingBox(),
     ]);
     expect(middle!.y).toBe(first!.y);
@@ -946,12 +946,12 @@ test("renders the landing page and example without horizontal overflow", async (
     expect(middle!.width).toBeCloseTo(first!.width, 1);
     expect(last!.width).toBeCloseTo(first!.width, 1);
     expect(last!.x + last!.width).toBeCloseTo(320 - first!.x, 1);
-    await minimal.tap();
+    await grayscale.tap();
   } else {
-    await minimal.press("Enter");
+    await grayscale.press("Enter");
   }
   await expect(globe).toHaveAttribute("data-globe-style", "atlas");
-  await expect(minimal).toHaveAttribute("aria-pressed", "true");
+  await expect(grayscale).toHaveAttribute("aria-pressed", "true");
   await expect(preview.locator(".detail-map")).toHaveAttribute(
     "data-ready",
     "true",
@@ -960,7 +960,7 @@ test("renders the landing page and example without horizontal overflow", async (
   await classic.click();
   await expect(globe).toHaveAttribute("data-globe-style", "orbit");
   await expect(classic).toHaveAttribute("aria-pressed", "true");
-  await expect(minimal).toHaveAttribute("aria-pressed", "false");
+  await expect(grayscale).toHaveAttribute("aria-pressed", "false");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -2142,11 +2142,11 @@ test("saves a globe style and shares it across viewer themes", async ({
   ).toBeVisible();
   const stylePicker = page.getByText("Globe style", { exact: true });
   await stylePicker.click();
-  const minimal = page.getByRole("button", { name: /^Minimal/ });
+  const grayscale = page.getByRole("button", { name: /^Grayscale/ });
   const classic = page.getByRole("button", { name: /^Classic/ });
-  if (testInfo.project.name === "mobile") await minimal.tap();
-  else await minimal.press("Enter");
-  await expect(minimal).toBeHidden({ timeout: 2_000 });
+  if (testInfo.project.name === "mobile") await grayscale.tap();
+  else await grayscale.press("Enter");
+  await expect(grayscale).toBeHidden({ timeout: 2_000 });
   await expect(stylePicker).toBeFocused();
   await expect(globe).toHaveAttribute("data-globe-style", "atlas");
   await expect(page.locator(".detail-map")).toHaveAttribute(
@@ -2167,7 +2167,7 @@ test("saves a globe style and shares it across viewer themes", async ({
     path: `.local/verification/globe-atlas-dark-${testInfo.project.name}.png`,
   });
   await stylePicker.click();
-  await expect(minimal).toHaveAttribute("aria-pressed", "true");
+  await expect(grayscale).toHaveAttribute("aria-pressed", "true");
   await classic.click();
   await expect(classic).toBeHidden();
   await stylePicker.click();

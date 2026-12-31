@@ -17,7 +17,7 @@ GlobeAlbum makes a personal 3D travel map from the places and photos a traveler 
 ## Capabilities and Constraints
 
 - One globe per account, private until the owner publishes it. A published globe can be shared by link or embedded on another site.
-- Dotted, Minimal, and Classic are the globe styles. The landing example can be explored without an account.
+- Dotted, Grayscale, and Classic are the globe styles. The landing example can be explored without an account.
 - Keep an accessible place list where the globe may be unavailable, support keyboard and touch, and respect reduced motion.
 - GlobeAlbum is free to use within the current product limits.
 - Use the existing example, The long way home, for product demonstrations. There are no approved customer endorsements.

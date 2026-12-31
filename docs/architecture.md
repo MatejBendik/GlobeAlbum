@@ -236,7 +236,7 @@ render suspension are preserved. Preview has no mock portfolio text or navigatio
 
 ## Regional and street detail
 
-Minimal and Classic render directly with a lazy MapLibre GL JS vector globe
+Grayscale and Classic render directly with a lazy MapLibre GL JS vector globe
 across all zoom levels (from full-globe overview to street zoom 18), with a
 loading overlay shown until the map is ready. Dotted stays on the bundled
 Three.js renderer with zero external map requests. Selecting a place from the

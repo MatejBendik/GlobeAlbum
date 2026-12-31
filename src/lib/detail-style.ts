@@ -145,11 +145,11 @@ type DetailPalette = {
 };
 
 const PALETTES: Record<
-  "minimalLight" | "minimalDark" | "classicLight" | "classicDark",
+  "grayscaleLight" | "grayscaleDark" | "classicLight" | "classicDark",
   DetailPalette
 > = {
-  minimalLight: {
-    name: "GlobeAlbum Minimal Light",
+  grayscaleLight: {
+    name: "GlobeAlbum Grayscale Light",
     land: "#ffffff",
     residential: "#f8f8f7",
     farmland: "#fdfdfc",
@@ -186,8 +186,8 @@ const PALETTES: Record<
     labelStreet: "#61676b",
     labelWater: "#74848d",
   },
-  minimalDark: {
-    name: "GlobeAlbum Minimal Dark",
+  grayscaleDark: {
+    name: "GlobeAlbum Grayscale Dark",
     land: "#1f2123",
     residential: "#25282b",
     farmland: "#222528",
@@ -304,7 +304,7 @@ const PALETTES: Record<
 
 function selectPalette(classic: boolean, dark: boolean): DetailPalette {
   if (classic) return dark ? PALETTES.classicDark : PALETTES.classicLight;
-  return dark ? PALETTES.minimalDark : PALETTES.minimalLight;
+  return dark ? PALETTES.grayscaleDark : PALETTES.grayscaleLight;
 }
 
 function buildLayers(p: DetailPalette): LayerSpecification[] {

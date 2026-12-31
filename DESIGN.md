@@ -116,5 +116,5 @@ The chart frame, coastal image and embed figure share the larger corner radius. 
 
 - **Creation action.** The hero uses a filled citron button with an up-right arrow. On hover, the arrow moves up and right over 160ms. Reduced motion removes the transition. The shared header uses an outlined version with a right arrow.
 - **Interactive chart.** A title strip heads the 40px coordinate grid. The stage controls sit in the lower-right corner, with the selected place and globe style below the chart. The place list supplies controls when the globe is unavailable.
-- **Style selector.** Dotted, Minimal and Classic use circular swatches and a citron pressed state. Visible focus uses the landing focus color on paper and citron for the link in the green embed section.
+- **Style selector.** Dotted, Grayscale and Classic use circular swatches and a citron pressed state. Visible focus uses the landing focus color on paper and citron for the link in the green embed section.
 - **Photo and embed.** The Cinque Terre photograph uses a 5:4 crop and a linked location caption. The travel journal figure uses a title and a live light-themed iframe of the same example globe.

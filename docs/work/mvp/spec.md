@@ -143,11 +143,11 @@ Opening or closing a gallery from a globe marker preserves the camera angle
 and zoom. Automatic rotation pauses while the gallery is open and resumes
 after closing if it was running before.
 
-The owner can select Dotted, Minimal or Classic in the left-hand Globe style panel.
+The owner can select Dotted, Grayscale or Classic in the left-hand Globe style panel.
 Selecting an option closes the panel, returns focus to its trigger, and
 immediately previews the style while saving it to the globe. A published link
 uses the saved style with the visitor's own light or dark palette. Existing
-globes default to Dotted. Minimal shows grayscale outlines and country names.
+globes default to Dotted. Grayscale shows grayscale outlines and country names.
 Classic shows green land, blue water and country names, with a tooltip on hover.
 The saved style identifiers remain compatible with existing globes.
 
@@ -174,7 +174,7 @@ User-requested refinement (2026-11-16): account-menu actions, including `Sign ou
 show a pointer cursor over their text and do not behave as selectable text.
 Activation and keyboard menu navigation keep the existing behavior.
 
-The landing preview offers Dotted, Minimal and Classic beneath its place
+The landing preview offers Dotted, Grayscale and Classic beneath its place
 caption. Switching styles updates the preview immediately for any visitor.
 On mobile, three equal-width buttons fill the preview controls in a single row.
 The selection is temporary and local to the preview. Landing captions,
