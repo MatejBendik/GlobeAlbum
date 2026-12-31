@@ -461,7 +461,7 @@ body:has(.home-page) #main-content {
   width: 100%;
   aspect-ratio: 16 / 10;
   border: 1px solid var(--landing-line);
-  background: #f5f5ef;
+  background: var(--landing-paper);
 }
 
 @media (prefers-reduced-motion: no-preference) {

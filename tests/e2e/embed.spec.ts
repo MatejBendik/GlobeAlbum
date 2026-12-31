@@ -21,10 +21,19 @@ test("shows the live example embed on the landing page without signing in", asyn
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("link", { name: "Try the live embed" }).click();
+  const iframe = page.locator(
+    'iframe[title="The long way home — embedded travel globe"]',
+  );
+  await expect(iframe).toHaveAttribute("src", "/embed/demo?theme=light");
   const frame = page.frameLocator(
     'iframe[title="The long way home — embedded travel globe"]',
   );
+  await expect(frame.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(frame.locator("canvas")).toBeVisible();
+  await expect(frame.locator("[data-globe-theme]").first()).toHaveAttribute(
+    "data-globe-theme",
+    "light",
+  );
   const marker = frame.locator('.photo-marker[data-facing="true"]').first();
   await marker.locator(".marker-paper").click();
   const gallery = frame.getByRole("dialog");
@@ -42,6 +51,97 @@ test("shows the live example embed on the landing page without signing in", asyn
       name: "GlobeAlbum — open full globe in a new tab",
     }),
   ).toHaveAttribute("href", "/demo");
+});
+
+test("matches the landing example embed to persisted dark theme and theme toggles while keeping direct embed defaults", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("globealbum-theme", "dark"));
+
+  const initialEmbedRequests: string[] = [];
+  const recordEmbed = (request: { url(): string }) => {
+    if (request.url().includes("/embed/demo")) {
+      initialEmbedRequests.push(request.url());
+    }
+  };
+  page.on("request", recordEmbed);
+  await page.reload();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const tryLive = page.getByRole("link", { name: "Try the live embed" });
+  await expect(tryLive).toHaveAttribute("href", "#embedded-globe");
+  await tryLive.click();
+
+  const iframe = page.locator(
+    'iframe#embedded-globe[title="The long way home — embedded travel globe"]',
+  );
+  await expect(iframe).toHaveAttribute("src", "/embed/demo?theme=dark");
+  await expect(iframe).toHaveCSS("background-color", "rgb(25, 25, 24)");
+
+  const frame = page.frameLocator(
+    'iframe#embedded-globe[title="The long way home — embedded travel globe"]',
+  );
+  await expect(frame.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(frame.locator("canvas").first()).toBeVisible();
+  await expect(frame.locator("[data-globe-theme]").first()).toHaveAttribute(
+    "data-globe-theme",
+    "dark",
+  );
+  expect(initialEmbedRequests).toContainEqual(
+    expect.stringContaining("/embed/demo?theme=dark"),
+  );
+  expect(initialEmbedRequests.some((url) => url.includes("theme=light"))).toBe(
+    false,
+  );
+  page.off("request", recordEmbed);
+
+  for (const nextTheme of ["light", "dark"] as const) {
+    await page
+      .getByRole("button", { name: `Switch to ${nextTheme} mode` })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", nextTheme);
+    await tryLive.click();
+    await expect(iframe).toHaveAttribute(
+      "src",
+      `/embed/demo?theme=${nextTheme}`,
+    );
+    await expect(iframe).toHaveCSS(
+      "background-color",
+      nextTheme === "dark" ? "rgb(25, 25, 24)" : "rgb(250, 247, 239)",
+    );
+    await expect(frame.locator("html")).toHaveAttribute(
+      "data-theme",
+      nextTheme,
+    );
+    await expect(frame.locator("canvas").first()).toBeVisible();
+    await expect(frame.locator("[data-globe-theme]").first()).toHaveAttribute(
+      "data-globe-theme",
+      nextTheme,
+    );
+  }
+
+  const marker = frame.locator('.photo-marker[data-facing="true"]').first();
+  await marker.locator(".marker-paper").click();
+  const gallery = frame.getByRole("dialog");
+  await expect(gallery).toBeVisible();
+  await gallery.getByRole("button", { name: "Close dialog" }).click();
+  await expect(gallery).toHaveCount(0);
+
+  // Third-party / direct embeds without an explicit theme query stay light
+  // regardless of the site theme persisted in localStorage.
+  await page.goto("/embed/demo");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("canvas").first()).toBeVisible();
+  await expect(page.locator("[data-globe-theme]").first()).toHaveAttribute(
+    "data-globe-theme",
+    "light",
+  );
+  expect(errors).toEqual([]);
 });
 
 async function owner(context: BrowserContext, published = false) {
