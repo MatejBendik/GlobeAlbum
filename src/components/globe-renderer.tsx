@@ -106,7 +106,8 @@ export default function GlobeRenderer({
     if (!ready || !globe.current) return;
     const controls = globe.current.controls();
     controls.autoRotate = rotating;
-    controls.autoRotateSpeed = 0.38;
+    // Orbit camera eastward so visible places move right-to-left on screen.
+    controls.autoRotateSpeed = -0.38;
     controls.enablePan = false;
     controls.minDistance = 150;
     controls.maxDistance = Math.max(700, 440 * cameraScale);
